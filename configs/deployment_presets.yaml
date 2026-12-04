@@ -1,0 +1,72 @@
+# Tier 1: Deployment Presets
+#
+# This file is the YAML successor to deployment_config.presets.json.
+# It defines a small set of high-level deployment profiles that map
+# to the Tier 1 parameters described in Parameter_Management_Guide_04_08_08.md.
+#
+# Usage:
+#   from config import load_deployment_config
+#   params = load_deployment_config(preset="balanced")
+#
+# These presets are intended for operators; researchers should tune
+# Tier 2 parameters via research_parameters.yaml.
+
+version: "1.0"
+
+presets:
+  conservative:
+    description: "High precision, low false positive rate"
+    parameters:
+      detection_sensitivity: 0.90
+      attack_intensity: 0.010
+      trust_threshold: 0.50
+      target_detection_rate: 0.05
+      horizontal_weight: 0.70
+      vertical_weight: 0.30
+      adversary_ratio: 0.15
+      trust_recovery_rate: 0.02
+
+  balanced:
+    description: "Optimal precision-recall trade-off (default profile)"
+    parameters:
+      detection_sensitivity: 0.70
+      attack_intensity: 0.012
+      trust_threshold: 0.40
+      target_detection_rate: 0.15
+      horizontal_weight: 0.70
+      vertical_weight: 0.30
+      adversary_ratio: 0.15
+      trust_recovery_rate: 0.02
+
+  aggressive:
+    description: "High recall, lower precision"
+    parameters:
+      detection_sensitivity: 0.50
+      attack_intensity: 0.015
+      trust_threshold: 0.30
+      target_detection_rate: 0.25
+      horizontal_weight: 0.70
+      vertical_weight: 0.30
+      adversary_ratio: 0.15
+      trust_recovery_rate: 0.02
+
+  uniform_init:
+    description: "Zero-knowledge baseline: uniform trust initialization for cold-start testing"
+    parameters:
+      detection_sensitivity: 0.70
+      attack_intensity: 0.012
+      trust_threshold: 0.40
+      target_detection_rate: 0.15
+      horizontal_weight: 0.70
+      vertical_weight: 0.30
+      adversary_ratio: 0.15
+      trust_recovery_rate: 0.02
+    initialization_mode: "uniform"
+    uniform_trust_value: 0.50
+
+metadata:
+  last_updated: "2025-10-26"
+  description: "Preset profiles for common deployment scenarios (Tier 1)"
+  usage: "Load a preset using: from config import load_deployment_config; load_deployment_config(preset='conservative')"
+
+

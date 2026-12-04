@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using these metadata."
+title: "Hybrid Horizontal–Vertical Trust Simulation for Multi-Layer IoT Service Chains"
+type: software
+authors:
+  - name: "Sajad Pourmohseni"
+    website: "https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en"
+  - name: "Ahmad Akbari Azirani"
+version: "0.1.0"
+date-released: "2026-12-04"
+license: MIT
+abstract: "Reproducible simulation package for Manuscript #3: hybrid horizontal–vertical trust modeling with CRF behavioural trust, service-scoped factor-graph vertical trust, and configurable fusion."
+keywords:
+  - IoT
+  - trust management
+  - factor graph
+  - conditional random field
+  - service dependency
+references:
+  - type: software
+    title: "Shared Simulation Data Generator"
+    authors:
+      - name: "Sajad Pourmohseni"
+        website: "https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en"
+      - name: "Ahmad Akbari Azirani"
+    version: "0.1.0"
+    date-released: "2026-12-04"
+    license: MIT

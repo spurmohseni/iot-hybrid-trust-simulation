@@ -1,0 +1,46 @@
+# iot-hybrid-trust-simulation .gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Results (transient)
+src/results/
+data/results/*/seed-*.json
+data/results/*/analysis_seed-*.json
+data/results/*/provenance.json
+data/results/*/*_trust_evolution.csv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# LaTeX (not tracked)
+*.tex
+*.sty
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+
+# Local config overrides
+.env
+.local

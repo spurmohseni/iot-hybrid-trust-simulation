@@ -1,0 +1,359 @@
+﻿# Tier 3: Fixed Model Parameters
+#
+# This file contains mathematically derived, rarely changed parameters:
+# - Copula-based data synthesis configuration
+# - Infrastructure topology counts
+# - Default simulation modes (full vs quick) for S1–S4
+#
+# These values SHOULD NOT be changed as part of normal tuning/optimization.
+
+################################################################################
+# Simulation Modes (structural settings: devices, steps, topology)
+################################################################################
+
+simulation_modes:
+  full:
+    num_devices: 1000
+    num_time_steps: 100
+    adversary_ratio: 0.15
+    num_mec_servers: 10
+    num_cloud_servers: 3
+    num_wan_networks: 15
+
+  quick:
+    num_devices: 50
+    num_time_steps: 20
+    adversary_ratio: 0.15
+    num_mec_servers: 3
+    num_cloud_servers: 1
+    num_wan_networks: 5
+
+  ultra_quick:
+    num_devices: 40
+    num_time_steps: 15
+    adversary_ratio: 0.15
+    num_mec_servers: 3
+    num_cloud_servers: 1
+    num_wan_networks: 5
+
+  realistic:
+    # More realistic than quick mode, faster than full mode
+    # Good balance for validation: 500 devices provides stable metrics
+    # while being more realistic than 50 devices and faster than 1000
+    num_devices: 500
+    num_time_steps: 100
+    adversary_ratio: 0.15
+    num_mec_servers: 7
+    num_cloud_servers: 2
+    num_wan_networks: 10
+
+################################################################################
+# Infrastructure Topology Scaling (Tier 3: Fixed Model)
+################################################################################
+
+infrastructure_topology:
+  # Dynamic radio and WAN node calculation divisors
+  # These determine how many radio/WAN nodes are created based on device count
+  radio_nodes:
+    divisor: 20  # num_radio_nodes = max(5, num_devices // 20)
+    minimum: 5
+  
+  wan_nodes:
+    divisor: 50  # num_wan_nodes = max(2, num_devices // 50)
+    minimum: 2
+  
+  description: >
+    These divisors are used to dynamically calculate the number of radio and WAN
+    nodes based on the number of devices in the simulation. This ensures proper
+    scaling of infrastructure components with simulation size.
+
+################################################################################
+# Copula-based Data Synthesis Configuration
+################################################################################
+
+copula_config:
+  # Copula Type and Parameters
+  copula_type: "Gaussian"
+  copula_rank_correlation: 0.3        # Spearman's rank correlation
+  copula_sample_size: 1000            # Will be overridden at runtime by num_devices
+  copula_random_seed: 42
+
+  # Marginal Distributions - Device Level Parameters (Table 1)
+  device_trust:
+    distribution: "Beta"
+    alpha: 2.0
+    beta: 1.0
+    scale_min: 0.3
+    scale_max: 0.9
+    description: "Device Trust: Beta(α=2, β=1) → [0.3, 0.9]"
+
+  device_latency:
+    distribution: "LogNormal"
+    mu: 3.5
+    sigma: 0.8
+    clip_min: 10
+    clip_max: 200
+    description: "Latency: Log-Normal(μ=3.5, σ=0.8) → [10, 200] ms"
+
+  device_reliability:
+    distribution: "Normal"
+    mu: 0.8
+    sigma: 0.1
+    clip_min: 0.5
+    clip_max: 1.0
+    description: "Reliability: Normal(μ=0.8, σ=0.1) → [0.5, 1.0]"
+
+  device_signal_strength:
+    distribution: "Normal"
+    mu: -70
+    sigma: 10
+    clip_min: -90
+    clip_max: -40
+    description: "Signal Strength: Normal(μ=-70, σ=10) → dBm"
+
+  # Infrastructure Parameters (Table 2)
+  mec_processing:
+    distribution: "LogNormal"
+    sigma: 0.8
+    scale: 30
+    clip_min: 5
+    clip_max: 100
+    description: "MEC Processing: Log-Normal(s=0.8, scale=30) → ms"
+
+  cloud_processing:
+    distribution: "LogNormal"
+    sigma: 1.1
+    scale: 300
+    clip_min: 50
+    clip_max: 1000
+    description: "Cloud Processing: Log-Normal(s=1.1, scale=300) → ms"
+
+  cloud_reliability:
+    distribution: "Normal"
+    mu: 0.95
+    sigma: 0.03
+    clip_min: 0.85
+    clip_max: 0.99
+    description: "Cloud Reliability: Normal(μ=0.95, σ=0.03)"
+
+  # Network Parameters (Table 3)
+  wan_trust:
+    distribution: "Uniform"
+    min: 0.75
+    max: 0.85
+    description: "SD-WAN Trust: Uniform[0.75, 0.85]"
+
+  wan_latency:
+    distribution: "Uniform"
+    min: 5
+    max: 20
+    description: "WAN Latency: Uniform[5, 20] ms"
+
+  radio_bandwidth:
+    distribution: "Uniform"
+    min: 10
+    max: 100
+    description: "Radio Bandwidth: Uniform[10, 100] Mbps"
+
+  signal_to_noise:
+    distribution: "Normal"
+    mu: 30
+    sigma: 5
+    clip_min: 15
+    clip_max: 45
+    description: "Signal-to-Noise: Normal(μ=30, σ=5) dB"
+
+  # Trust Evolution Parameters (no artificial manipulation)
+  trust_evolution:
+    use_copula_variations: true
+    remove_sinusoidal_functions: true
+    remove_artificial_noise: true
+    base_interaction_probability: 0.3
+    trust_update_magnitude: 0.12
+    positive_reinforcement_rate: 0.01
+    decay_rate: 0.002
+    clustering_effect: 0.4
+    temporal_variation_std: 0.008
+    component_variation_factors:
+      device: 1.0
+      mec: 0.8
+      cloud: 0.3
+      radio: 1.5
+      wan: 0.6
+    description: "Trust evolution based on copula-generated realistic variations"
+
+  # Adversary Behaviour Parameters (statistical baseline for S4)
+  adversary_behavior:
+    attack_intensity: 0.6
+    attack_probability: 0.15
+    decline_rate: 0.1
+    stealth_factor_range: [0.3, 0.8]
+    attack_capability_range: [0.6, 0.9]
+    description: "Adversary behavior based on copula-generated characteristics"
+
+  # Infrastructure Degradation Parameters
+  infrastructure_degradation:
+    failure_start_step: 25
+    degradation_rate: 0.05
+    exponential_decay_factor: 20
+    qos_degradation_factor: 0.3
+    description: "Infrastructure degradation based on realistic failure patterns"
+
+  # Validation Parameters
+  validation:
+    statistical_tests: ["ks_test", "anderson_darling", "shapiro_wilk"]
+    correlation_threshold: 0.05
+    realism_metrics: ["distribution_fit", "correlation_structure", "temporal_consistency"]
+    description: "Validation metrics for copula-generated data realism"
+
+
+################################################################################
+# Behaviour Scoring (Tier 3: Fixed Model)
+################################################################################
+# Semantics of how observed behaviour is turned into scores. These are model
+# *design* constants, not per-experiment knobs: changing one changes what the
+# model means, so they belong with the fixed model rather than the research
+# sweep. Grouped by what the number means, not by which file uses it.
+#
+# Deliberately NOT here: mathematical boundary values that are part of an
+# expression's definition (0.0 / 1.0 in clamps, array bounds, diagram sizes).
+
+behaviour_scoring:
+
+  # Where a continuous metric counts as "good" vs "poor".
+  thresholds:
+    good_quality: 0.6            # interaction quality at/above this is reinforced
+    poor_quality: 0.4            # interaction quality at/below this is penalised
+    high_latency_ms: 100.0       # latency above this (ms) is penalised
+    low_availability: 0.7        # availability below this is penalised
+    low_throughput: 50.0         # throughput below this is penalised
+    malfunctioning_overall_qos: 0.6   # overall_qos below this => malfunctioning behaviour
+
+  # How per-metric sub-scores combine into overall_qos. Must sum to 1.0.
+  qos_score_weights:
+    latency: 0.4
+    availability: 0.3
+    throughput: 0.3
+
+  # How much each degraded metric subtracts from interaction quality.
+  # Applied per endpoint, so a bad metric on both ends counts twice.
+  penalty_weights:
+    latency: 0.2
+    availability: 0.2
+    throughput: 0.1
+
+  # ms above the latency threshold that corresponds to a full (saturated) penalty.
+  penalty_scale_ms: 100.0
+
+  # Random variation added to interaction quality, to avoid a deterministic surface.
+  quality_noise_std: 0.05
+
+  # Hard floor on interaction quality and on overall_qos. A device can look bad,
+  # but never worse than this; keeps downstream ratios finite.
+  quality_floor: 0.1
+
+  # How the three anomaly signals combine into one anomaly score. Must sum to 1.0.
+  anomaly_score_weights:
+    variance: 0.4
+    trend: 0.3
+    deviation: 0.3
+
+  # Normalization/scale constants for the anomaly signals.
+  anomaly_normalization:
+    variance_span: 0.1           # trust variance that maps to a variance score of 1.0
+    trend_gain: 10.0             # multiplier turning a negative trust slope into a score
+
+  # Base step sizes for behavioural reinforcement and penalty.
+  reinforcement_rate:
+    good_interaction: 0.02
+    poor_interaction: 0.01
+    # Gain with which accumulated peer feedback (mean received rating) pulls a
+    # device's trust toward the peer consensus. 0 disables the feedback channel.
+    feedback_gain: 0.05
+
+  description: >
+    Behaviour scoring semantics for the horizontal channel. These constants
+    define how observed metrics become trust evidence; they are fixed by the
+    model definition and are not tuned per experiment.
+
+
+################################################################################
+# Vertical Trust Dynamics (Tier 3: Fixed Model)
+################################################################################
+# Step size of the vertical trust update. T_next = alpha*T + (1-alpha)*observed.
+
+vertical_trust:
+  update_alpha: 0.3              # weight retained from the previous trust value
+
+  # Each layer factor blends the supporter's trust with the dependent's own QoS:
+  #     factor = upstream_weight * T_supporter + own_qos_weight * g(QoS)
+  # Own QoS dominates by design, so a layer responds to its own health first.
+  factor_blend:
+    upstream_weight: 0.1
+    own_qos_weight: 0.9
+    # Must sum to 1.0.
+
+  # When a component fails, how much of the penalty reaches devices that do not
+  # sit directly on it. Models infrastructure blast radius, not trust propagation.
+  failure_spillover:
+    same_layer_factor: 0.1       # same layer, different component
+    cross_layer_factor: 0.05     # different layer entirely
+
+  description: >
+    Vertical trust update dynamics: step size (update_alpha), how each layer
+    factor mixes supporter trust with the dependent's own QoS (factor_blend),
+    and how a component failure spills over to other devices (failure_spillover).
+
+
+################################################################################
+# Service Mix (Tier 3: Fixed Model)
+################################################################################
+# Distribution of service templates across the device population. Each device is
+# bound to exactly one service type, which fixes the QoS requirement vector the
+# requester holds its provider to (see simulation_data/service_requirements.py).
+#
+# The three templates differ in strictness:
+#   periodic_monitoring      150 ms / 0.99 reliability / 0.01 loss
+#   edge_analytics           100 ms / 0.95 reliability / 0.02 loss
+#   cloud_coordinated        200 ms / 0.97 reliability / 0.005 loss
+#
+# Must sum to 1.0 (enforced by resolve_mix).
+
+service_mix:
+  periodic_monitoring: 0.4
+  edge_analytics: 0.4
+  cloud_coordinated_control: 0.2
+
+
+################################################################################
+# Joint Fusion (Tier 3: Fixed Model)
+################################################################################
+# How the horizontal and vertical trust channels combine into T_J.
+#
+# The choice is a MODELLING decision, not a tuning detail: a weighted sum is
+# fully compensatory (a high T_H can mask a dead T_V), while min / harmonic
+# are non-compensatory. The right rule depends on the application.
+#
+# on_floor_breach:
+#   harmonic      - smooth, non-compensatory, applied everywhere. No cliff.
+#                   Use when anything downstream thresholds T_J.
+#   min           - gated: T_J = min(T_H, T_V) below the floors, weighted sum
+#                   above. Strong "weakest link" semantics. Costs a cliff at
+#                   the floor (~0.50 with the values below).
+#   weighted_sum  - no guard. T_J = w_H*T_H + w_V*T_V everywhere.
+#                   Fully compensatory; a dead channel can be masked.
+#   veto          - gated: T_J = 0 on any breach. Strictest; discards detail.
+#
+# floors are POLICY (minimum acceptable), not fitted parameters, and are
+# independent of weights. weights must sum to 1.0 (validated at load).
+
+joint_fusion:
+  floors:
+    horizontal: 0.35
+    vertical: 0.25
+  on_floor_breach: harmonic
+  weights:
+    horizontal: 0.767
+    vertical: 0.233
+
+
