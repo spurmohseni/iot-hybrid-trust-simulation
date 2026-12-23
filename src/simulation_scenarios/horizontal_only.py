@@ -31,11 +31,13 @@ from trust_computation.learn_crf_potentials import learn_node_potentials
 # Import extracted utility modules
 from simulation_data import ServiceQualityGenerator
 from simulation_scenarios.network_analysis import create_infrastructure_clusters, calculate_device_centrality, calculate_network_stress, get_peer_neighbors
-from visualization import TrustEvolutionPlotter, TrustCorrelationPlotter, TrustNetworkPlotter, MalfunctionTriagePlotter
+from adversary_detection import AttackExecutor
+from visualization import TrustEvolutionPlotter, TrustCorrelationPlotter, TrustNetworkPlotter, DetectionPlotter, MalfunctionTriagePlotter
 from simulation_scenarios.data_io import ResultsSaver, DataConverter
 
-# Import trust computation modules
+# Import trust computation and detection modules
 from trust_computation.horizontal_trust_evolution import HorizontalTrustEvolution
+from adversary_detection.horizontal_detection import HorizontalAdversaryDetection
 
 # Set up logging
 from utils.logging_config import get_logger
@@ -59,14 +61,18 @@ def log_progress(step, total_steps, description="", start_time=None):
 class HorizontalOnlySimulation:
     """S1 - Horizontal Only Trust Simulation"""
     
-    def __init__(self, config: SimulationConfig, seed=None):
+    def __init__(self, config: SimulationConfig, seed=None, frozen_input_dir=None):
         """Initializes the simulation with a configuration object.
-        
+
         Args:
             config: Simulation configuration object
             seed: Random seed for reproducibility (optional)
+            frozen_input_dir: Optional directory containing a frozen input
+                snapshot (``S1_seed-<seed>_inputs.json``) to replay instead of
+                regenerating inputs from the seed.
         """
         self.config = config
+        self.frozen_input_dir = frozen_input_dir
         # Tier-3 evidence defaults (single source of truth for missing fields)
         self.evidence_defaults = getattr(config, 'evidence_defaults', None) or load_evidence_defaults()
         self.num_devices = self.config.num_devices
@@ -96,15 +102,40 @@ class HorizontalOnlySimulation:
             self.num_devices, window=20, seed=self.seed if self.seed is not None else 0
         )
         self.trust_evolution.attach_evidence_store(self.evidence_store)
-        
-        # Adversary detection disabled for Manuscript 3 (malfunction-only scenario)
-        self.adversary_detector = None
+
+        self.adversary_detector = HorizontalAdversaryDetection(self.config, self.num_devices)
         
         mode_str = "QUICK MODE" if self.config.quick_mode else "FULL MODE"
         logger.info(f"Initialized {self.scenario_name} simulation with {self.num_devices} devices ({mode_str})")
     
+    def _load_frozen_inputs(self):
+        """Load device/infrastructure/service-quality data and cohort indices
+        from a frozen input snapshot so the run replays the exact inputs."""
+        import json
+        from simulation_scenarios.frozen_inputs import load_frozen, frozen_path
+        path = frozen_path(self.frozen_input_dir, "S1", self.seed)
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Frozen input file not found: {path}")
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.device_data = data.get("device_data") or []
+        self.infrastructure_data = data.get("infrastructure_data") or {}
+        self.service_quality_data = data.get("service_quality_data")
+        self.behaviour_profiles = data.get("behaviour_profiles")
+        if data.get("normal_indices") is not None:
+            self.normal_indices = np.asarray(data["normal_indices"], dtype=int)
+        if data.get("malfunctioning_indices") is not None:
+            self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int)
+        if data.get("adversary_indices") is not None:
+            self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int)
+        logger.info(f"Loaded frozen S1 inputs from {path} ({len(self.device_data)} devices)")
+
     def generate_synthetic_data(self):
-        """Generate synthetic trust data for horizontal simulation"""
+        """Generate synthetic trust data for horizontal simulation (or load frozen)."""
+        if self.frozen_input_dir:
+            logger.info(f"Loading frozen inputs from {self.frozen_input_dir}")
+            self._load_frozen_inputs()
+            return
         logger.info("Generating synthetic data for horizontal trust simulation...")
         start_time = time.time()
         
@@ -929,20 +960,21 @@ class HorizontalOnlySimulation:
             
             ResultsSaver.save_seed_json(metrics_dict, version_output_dir, seed)
 
-            # T3.3: provenance manifest for this run.
+            # T3.3: provenance manifest for this run (per-seed file + aggregate).
             from simulation_scenarios.evidence_scaffold import write_provenance
+            from simulation_scenarios.provenance import build_extra_from_run
+
+            seed_json_path = f"{version_output_dir or output_dir}/seed-{seed}.json"
+            extra = build_extra_from_run(
+                config=self.config,
+                device_data=getattr(self, "device_data", None),
+                infrastructure_data=getattr(self, "infrastructure_data", None),
+                output_paths={"seed_json": seed_json_path},
+            )
             write_provenance(
                 self.config, self.scenario_name, seed,
                 version_tag or "dev", version_output_dir or output_dir,
-                extra={
-                    "init_policy": (
-                        self.config.joint_trust_scenario_config
-                        .get('initialization_policy', {}).get('devices')
-                        if hasattr(self.config, 'joint_trust_scenario_config') else None
-                    ),
-                    "num_devices": self.num_devices,
-                    "num_time_steps": self.num_time_steps,
-                },
+                extra=extra,
             )
          
         logger.info(f"Results saved to {output_dir}")

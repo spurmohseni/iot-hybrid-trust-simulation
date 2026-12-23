@@ -35,6 +35,7 @@ from trust_computation.crf_horizontal_trust import HorizontalTrustComputation
 # SharedVerticalAssessor / ServiceScopedFactorGraph. Dead import removed.
 from trust_computation.service_scoped_factor_graph import ServiceScopedFactorGraph
 from simulation_scenarios.vertical_service_assessment import SharedVerticalAssessor
+from adversary_detection.adversary_detection import AdversaryDetection
 from simulation_data.copula_data_generator import TrueCopulaDataGenerator
 from trust_computation.learn_crf_potentials import learn_node_potentials
 from simulation_scenarios.behavior_observation import BehaviorObserver
@@ -43,7 +44,7 @@ from simulation_scenarios.behavior_observation import BehaviorObserver
 from simulation_data import InfrastructureDataGenerator, ServiceQualityGenerator
 from simulation_scenarios.trust_computation_utils import TrustInterdependenceAnalyzer
 from simulation_scenarios.network_analysis import create_infrastructure_clusters
-from visualization import InfrastructurePlotter, TrustEvolutionPlotter, TrustCorrelationPlotter, TrustInterdependencePlotter, CrossLayerFeaturePlotter, TrustNetworkPlotter, MalfunctionTriagePlotter
+from visualization import InfrastructurePlotter, TrustEvolutionPlotter, TrustCorrelationPlotter, DetectionPlotter, MalfunctionTriagePlotter, TrustInterdependencePlotter, CrossLayerFeaturePlotter, TrustNetworkPlotter
 from simulation_scenarios.data_io import ResultsSaver, DataConverter
 
 # Set up logging
@@ -127,8 +128,7 @@ class JointTrustSimulation:
         
         # Initialize trust computation modules
         self.horizontal_trust_module = HorizontalTrustComputation()
-        # Adversary detection disabled for Manuscript 3 (malfunction-only scenario)
-        self.adversary_detector = None
+        self.adversary_detector = AdversaryDetection(self.config, scenario_code='S3')
         self.behavior_observer = BehaviorObserver(self.config, self.num_devices)
 
         # Single-model unification: S3 uses the SAME horizontal update law as S1.
@@ -222,27 +222,31 @@ class JointTrustSimulation:
         logger.info(f"Prepared data for {len(self.device_data)} devices and infrastructure components")
 
     def _load_frozen_inputs(self):
-        """Load device and infrastructure data from frozen input files."""
+        """Load device/infrastructure/service-quality data and cohort indices
+        from a frozen input snapshot so the run replays the exact inputs."""
         import json
-        frozen_dir = Path(self.frozen_input_dir)
-        
-        device_file = frozen_dir / f"S3_seed-{self.seed}_inputs.json"
-        if not device_file.exists():
-            # Fallback: try generic S3 file
-            device_file = frozen_dir / "S3_seed-21_inputs.json"
-        
-        if not device_file.exists():
-            raise FileNotFoundError(f"Frozen input file not found: {device_file}")
-        
-        with open(device_file, 'r') as f:
+        from simulation_scenarios.frozen_inputs import load_frozen, frozen_path
+        path = frozen_path(self.frozen_input_dir, "S3", self.seed)
+        if not os.path.exists(path):
+            # Fallback: the legacy single frozen file name.
+            legacy = Path(self.frozen_input_dir) / "S3_seed-21_inputs.json"
+            if legacy.exists():
+                path = legacy
+            else:
+                raise FileNotFoundError(f"Frozen input file not found: {path}")
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        
-        self.device_data = data.get("device_data", [])
-        self.infrastructure_data = data.get("infrastructure_data", {})
-        
-        # Reconstruct trust timeseries from frozen inputs if available
-        # (use generator as fallback for trust prior)
-        logger.info(f"Loaded {len(self.device_data)} devices and {len(self.infrastructure_data)} infrastructure layers from frozen inputs")
+        self.device_data = data.get("device_data") or []
+        self.infrastructure_data = data.get("infrastructure_data") or {}
+        self.service_quality_data = data.get("service_quality_data")
+        self.behaviour_profiles = data.get("behaviour_profiles")
+        if data.get("normal_indices") is not None:
+            self.normal_indices = np.asarray(data["normal_indices"], dtype=int)
+        if data.get("malfunctioning_indices") is not None:
+            self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int)
+        if data.get("adversary_indices") is not None:
+            self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int)
+        logger.info(f"Loaded frozen S3 inputs from {path} ({len(self.device_data)} devices)")
     
     def _generate_fresh_inputs(self):
         """Generate fresh synthetic inputs (original behavior)."""
@@ -1830,22 +1834,23 @@ class JointTrustSimulation:
             # Save device paths and failure exposure for analysis
             self._save_analysis_data(version_output_dir, seed)
 
-            # T3.3: provenance manifest for this run.
+            # T3.3: provenance manifest for this run (per-seed file + aggregate).
             from simulation_scenarios.evidence_scaffold import write_provenance
+            from simulation_scenarios.provenance import build_extra_from_run
+
+            seed_json_path = f"{version_output_dir}/seed-{seed}.json"
+            analysis_path = f"{version_output_dir}/analysis_seed-{seed}.json"
+            extra = build_extra_from_run(
+                config=self.config,
+                device_data=getattr(self, "device_data", None),
+                infrastructure_data=getattr(self, "infrastructure_data", None),
+                failure_schedule=getattr(self, "failure_events", None),
+                output_paths={"seed_json": seed_json_path, "analysis": analysis_path},
+            )
             write_provenance(
                 self.config, self.scenario_name, seed,
                 version_tag or "dev", version_output_dir,
-                extra={
-                    "num_devices": self.num_devices,
-                    "num_time_steps": self.num_time_steps,
-                    "horizontal_weight": self.horizontal_weight,
-                    "vertical_weight": self.vertical_weight,
-                    "init_policy": (
-                        self.config.joint_trust_scenario_config
-                        .get('initialization_policy', {}).get('devices')
-                        if hasattr(self.config, 'joint_trust_scenario_config') else None
-                    ),
-                },
+                extra=extra,
             )
          
         logger.info(f"Results saved to {output_dir}")

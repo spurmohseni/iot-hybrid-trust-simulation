@@ -41,7 +41,18 @@ logger = get_logger('VerticalOnlySimulation')
 class VerticalOnlySimulation:
     """S2 - Vertical Only Trust Simulation"""
     
-    def __init__(self, config: SimulationConfig, seed=None):
+    def __init__(self, config: SimulationConfig, seed=None, frozen_input_dir=None):
+        """Initialize the vertical-only simulation.
+
+        Args:
+            config: Simulation configuration object.
+            seed: Random seed for reproducibility (optional).
+            frozen_input_dir: Optional directory containing a frozen input
+                snapshot (``S2_seed-<seed>_inputs.json``) to replay instead of
+                regenerating inputs from the seed.
+        """
+        self.config = config
+        self.frozen_input_dir = frozen_input_dir
         """Initializes the simulation with a configuration object.
         
         Args:
@@ -104,9 +115,36 @@ class VerticalOnlySimulation:
         
         mode_str = "QUICK MODE" if self.config.quick_mode else "FULL MODE"
         logger.info(f"Initialized {self.scenario_name} simulation with {self.num_devices} devices ({mode_str})")
-    
+
+    def _load_frozen_inputs(self):
+        """Load device/infrastructure/service-quality data and cohort indices
+        from a frozen input snapshot so the run replays the exact inputs."""
+        import json
+        from simulation_scenarios.frozen_inputs import load_frozen, frozen_path
+        path = frozen_path(self.frozen_input_dir, "S2", self.seed)
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"Frozen input file not found: {path}")
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        self.device_data = data.get("device_data") or []
+        self.infrastructure_data = data.get("infrastructure_data") or {}
+        self.service_quality_data = data.get("service_quality_data")
+        self.behaviour_profiles = data.get("behaviour_profiles")
+        if data.get("normal_indices") is not None:
+            self.normal_indices = np.asarray(data["normal_indices"], dtype=int)
+        if data.get("malfunctioning_indices") is not None:
+            self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int)
+        if data.get("adversary_indices") is not None:
+            self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int)
+        logger.info(f"Loaded frozen S2 inputs from {path} ({len(self.device_data)} devices)")
+
     def generate_synthetic_data(self):
-        """Generate synthetic data for vertical trust simulation"""
+        """Generate synthetic data for vertical trust simulation, or load frozen."""
+        if self.frozen_input_dir:
+            logger.info(f"Loading frozen inputs from {self.frozen_input_dir}")
+            self._load_frozen_inputs()
+            return
+        logger.info("Generating synthetic data for vertical trust simulation...")
         logger.info("Generating synthetic data for vertical trust simulation...")
         
         generator = TrueCopulaDataGenerator(self.config, seed=self.seed)
@@ -1727,17 +1765,24 @@ class VerticalOnlySimulation:
         if version_tag:
             self._save_analysis_data(version_output_dir, seed)
 
-        # T3.3: provenance manifest for this run.
+        # T3.3: provenance manifest for this run (per-seed file + aggregate).
         from simulation_scenarios.evidence_scaffold import write_provenance
+        from simulation_scenarios.provenance import build_extra_from_run
+
+        out_dir_for_manifest = version_output_dir or output_dir
+        seed_json_path = f"{out_dir_for_manifest}/seed-{seed}.json"
+        extra = build_extra_from_run(
+            config=self.config,
+            device_data=getattr(self, "device_data", None),
+            infrastructure_data=getattr(self, "infrastructure_data", None),
+            failure_schedule=getattr(self, "failure_events", None),
+            output_paths={"seed_json": seed_json_path},
+        )
         write_provenance(
             self.config, self.scenario_name, seed,
             version_tag or "dev",
-            version_output_dir or output_dir,
-            extra={
-                "num_devices": self.num_devices,
-                "num_time_steps": self.num_time_steps,
-                "failure_events": len(getattr(self, 'failure_events', [])),
-            },
+            out_dir_for_manifest,
+            extra=extra,
         )
 
         logger.info(f"Results saved to {version_output_dir if version_output_dir else output_dir}")

@@ -132,14 +132,19 @@ class BaseTrustScenario:
                     {k: (round(v, 4) if isinstance(v, float) else v)
                      for k, v in metrics.items()})
 
-        # T3.3: provenance manifest (shared with S1/S2/S3).
+        # T3.3: provenance manifest (per-seed file + aggregate; shared with S1/S2/S3).
         from simulation_scenarios.evidence_scaffold import write_provenance
+        from simulation_scenarios.provenance import build_extra_from_run
+
+        extra = build_extra_from_run(
+            config=self.config,
+            device_data=getattr(self, "device_data", None),
+            infrastructure_data=getattr(self, "infrastructure_data", None),
+            output_paths={},
+        )
         write_provenance(
             self.config, self.scenario_name, self.seed, version, out_dir,
-            extra={
-                "num_devices": self.num_devices,
-                "num_time_steps": self.num_time_steps,
-            },
+            extra=extra,
         )
 
     # -- helpers -------------------------------------------------------------
