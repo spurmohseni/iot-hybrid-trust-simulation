@@ -1,0 +1,276 @@
+{
+  "mec_servers": [
+    {
+      "entity_id": "mec_0",
+      "cpu_utilization": 0.7208799606903303,
+      "success_rate": 0.8490938631706583,
+      "trust_level": 0.8952624597964285,
+      "proc_latency": 48.38163252399295,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_1",
+      "cpu_utilization": 0.4324861201151152,
+      "success_rate": 0.9298219205490894,
+      "trust_level": 0.8036522238510915,
+      "proc_latency": 47.329265801441956,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_2",
+      "cpu_utilization": 0.4025040900087002,
+      "success_rate": 0.8336333185600215,
+      "trust_level": 0.7807632637856554,
+      "proc_latency": 16.63881759761184,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_3",
+      "cpu_utilization": 0.4669835453825675,
+      "success_rate": 0.8775935758107247,
+      "trust_level": 0.8544378315711985,
+      "proc_latency": 29.239096903406665,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_4",
+      "cpu_utilization": 0.48207457552846367,
+      "success_rate": 0.9363604152716152,
+      "trust_level": 0.7841878350421548,
+      "proc_latency": 16.135163759786337,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_5",
+      "cpu_utilization": 0.785247709453496,
+      "success_rate": 0.9303411253448448,
+      "trust_level": 0.6725961163228994,
+      "proc_latency": 19.365265861391237,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_6",
+      "cpu_utilization": 0.6556038323210625,
+      "success_rate": 0.8316273488712254,
+      "trust_level": 0.7891723598244746,
+      "proc_latency": 23.381675038824653,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_7",
+      "cpu_utilization": 0.6972386452945305,
+      "success_rate": 0.9371506480994474,
+      "trust_level": 0.6385403784290866,
+      "proc_latency": 47.15622763505445,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_8",
+      "cpu_utilization": 0.7924524037467964,
+      "success_rate": 0.883065698392392,
+      "trust_level": 0.821906135968674,
+      "proc_latency": 26.762327257938267,
+      "entity_type": "MEC"
+    },
+    {
+      "entity_id": "mec_9",
+      "cpu_utilization": 0.6297772662840405,
+      "success_rate": 0.9424286264890275,
+      "trust_level": 0.6057816310883611,
+      "proc_latency": 29.14344218821381,
+      "entity_type": "MEC"
+    }
+  ],
+  "cloud_servers": [
+    {
+      "entity_id": "cloud_0",
+      "cpu_utilization": 0.4658114516469547,
+      "success_rate": 0.9857937936483927,
+      "trust_level": 0.9015966050536839,
+      "entity_type": "Cloud"
+    },
+    {
+      "entity_id": "cloud_1",
+      "cpu_utilization": 0.39003182968602224,
+      "success_rate": 0.9880028994958073,
+      "trust_level": 0.8640582186940163,
+      "entity_type": "Cloud"
+    },
+    {
+      "entity_id": "cloud_2",
+      "cpu_utilization": 0.2824389984417418,
+      "success_rate": 0.9698756833709616,
+      "trust_level": 0.9467389110948916,
+      "entity_type": "Cloud"
+    }
+  ],
+  "radio_nodes": [
+    {
+      "entity_id": "radio_0",
+      "trust_level": 0.795260870260787,
+      "success_rate": 0.8271026448139066,
+      "reliability": 0.9389338759519078,
+      "packet_loss": 0.03914229667865085,
+      "bandwidth": 67.68157539240755,
+      "entity_type": "Radio"
+    },
+    {
+      "entity_id": "radio_1",
+      "trust_level": 0.6571539837455701,
+      "success_rate": 0.885968116376397,
+      "reliability": 0.8104112948198976,
+      "packet_loss": 0.023238926422089537,
+      "bandwidth": 117.76455733895948,
+      "entity_type": "Radio"
+    },
+    {
+      "entity_id": "radio_2",
+      "trust_level": 0.6024101039518118,
+      "success_rate": 0.7390573467211715,
+      "reliability": 0.805870246449402,
+      "packet_loss": 0.01623106361589745,
+      "bandwidth": 98.80745336024555,
+      "entity_type": "Radio"
+    },
+    {
+      "entity_id": "radio_3",
+      "trust_level": 0.6361524488813495,
+      "success_rate": 0.8413587739250648,
+      "reliability": 0.8826729550085508,
+      "packet_loss": 0.014628386299847529,
+      "bandwidth": 74.50011004119906,
+      "entity_type": "Radio"
+    },
+    {
+      "entity_id": "radio_4",
+      "trust_level": 0.735959175718026,
+      "success_rate": 0.7857450696108976,
+      "reliability": 0.8833171379790764,
+      "packet_loss": 0.02142036080008236,
+      "bandwidth": 63.417067862316635,
+      "entity_type": "Radio"
+    }
+  ],
+  "wan_nodes": [
+    {
+      "entity_id": "wan_0",
+      "trust_level": 0.8100496826104104,
+      "packet_loss_rate": 0.017481768804209284,
+      "bandwidth": 221.65505938767768,
+      "latency": 31.791287926103866,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_1",
+      "trust_level": 0.8482702623076986,
+      "packet_loss_rate": 0.010124594415691664,
+      "bandwidth": 113.42284335802937,
+      "latency": 51.87718699284271,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_2",
+      "trust_level": 0.8194818419231135,
+      "packet_loss_rate": 0.04935390635616144,
+      "bandwidth": 452.0135559538732,
+      "latency": 34.75033432959522,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_3",
+      "trust_level": 0.7988399434031638,
+      "packet_loss_rate": 0.010107235940352916,
+      "bandwidth": 178.27340206727342,
+      "latency": 31.31794305378376,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_4",
+      "trust_level": 0.8445016926440445,
+      "packet_loss_rate": 0.039737842138958916,
+      "bandwidth": 407.7080673948972,
+      "latency": 45.06096048890704,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_5",
+      "trust_level": 0.7618958737019431,
+      "packet_loss_rate": 0.046701959518405514,
+      "bandwidth": 146.86415571113164,
+      "latency": 69.45858373337511,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_6",
+      "trust_level": 0.732535728248398,
+      "packet_loss_rate": 0.04858236534601575,
+      "bandwidth": 107.73088745335215,
+      "latency": 50.77144115234469,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_7",
+      "trust_level": 0.7016783622869632,
+      "packet_loss_rate": 0.011627514894819405,
+      "bandwidth": 477.58677939782547,
+      "latency": 96.09391288601631,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_8",
+      "trust_level": 0.7071694997350573,
+      "packet_loss_rate": 0.017408370766327355,
+      "bandwidth": 220.632673934696,
+      "latency": 26.807412122891392,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_9",
+      "trust_level": 0.77999810123619,
+      "packet_loss_rate": 0.024015760688852916,
+      "bandwidth": 270.2844458056207,
+      "latency": 80.3629735321118,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_10",
+      "trust_level": 0.716966615017981,
+      "packet_loss_rate": 0.023348765853612438,
+      "bandwidth": 120.08537250064815,
+      "latency": 31.20677479393322,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_11",
+      "trust_level": 0.7461546263253672,
+      "packet_loss_rate": 0.018550791008120498,
+      "bandwidth": 400.14872970780175,
+      "latency": 97.93195241459918,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_12",
+      "trust_level": 0.8413202699266888,
+      "packet_loss_rate": 0.02895088538009504,
+      "bandwidth": 398.2769353681451,
+      "latency": 43.27957939503694,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_13",
+      "trust_level": 0.787900281483782,
+      "packet_loss_rate": 0.035967270071736814,
+      "bandwidth": 331.92846595700587,
+      "latency": 77.57586065054412,
+      "entity_type": "WAN"
+    },
+    {
+      "entity_id": "wan_14",
+      "trust_level": 0.8340605613534742,
+      "packet_loss_rate": 0.04472117580228526,
+      "bandwidth": 457.00264703221836,
+      "latency": 57.59067237884551,
+      "entity_type": "WAN"
+    }
+  ]
+}

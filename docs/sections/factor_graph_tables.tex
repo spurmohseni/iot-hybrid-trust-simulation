@@ -1,0 +1,65 @@
+
+\begin{table}[h]
+\centering
+\caption{Factor Graph Parameters for Vertical Trust Computation}
+\label{tab:factor_graph_params}
+\begingroup
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}llll@{}}
+\toprule
+{\raggedright\textbf{Layer Transition}} & {\raggedright\textbf{Factor Function}} & {\raggedright\textbf{QoS Parameters}} & {\raggedright\textbf{Weight Distribution}} \\
+\midrule
+\parbox[t]{0.21\linewidth}{\raggedright Device → Radio} & \parbox[t]{0.22\linewidth}{\raggedright $f_{d→r}(T_j, QoS)$} & \parbox[t]{0.24\linewidth}{\raggedright Latency, Signal Strength, Availability} & \parbox[t]{0.21\linewidth}{\raggedright 40\%, 30\%, 30\%} \\
+\parbox[t]{0.21\linewidth}{\raggedright Radio → MEC} & \parbox[t]{0.22\linewidth}{\raggedright $f_{r→m}(T_j, QoS)$} & \parbox[t]{0.24\linewidth}{\raggedright Reliability, Packet Loss, Bandwidth} & \parbox[t]{0.21\linewidth}{\raggedright 50\%, 30\%, 20\%} \\
+\parbox[t]{0.21\linewidth}{\raggedright MEC → Cloud} & \parbox[t]{0.22\linewidth}{\raggedright $f_{m→c}(T_j, QoS)$} & \parbox[t]{0.24\linewidth}{\raggedright CPU Utilization, Success Rate, Latency} & \parbox[t]{0.21\linewidth}{\raggedright 40\%, 40\%, 20\%} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{QoS Measurements and Their Impact on Trust Computation}
+\label{tab:qos_metrics}
+\begingroup
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}llll@{}}
+\toprule
+{\raggedright\textbf{QoS Metric}} & {\raggedright\textbf{Range}} & {\raggedright\textbf{Impact Function}} & {\raggedright\textbf{Trust Effect}} \\
+\midrule
+\parbox[t]{0.23\linewidth}{\raggedright Latency (ms)} & \parbox[t]{0.18\linewidth}{\raggedright 5-100} & \parbox[t]{0.23\linewidth}{\raggedright $1 - \lambda \cdot e^{-latency/\sigma}$} & \parbox[t]{0.23\linewidth}{\raggedright Exponential decay} \\
+\parbox[t]{0.23\linewidth}{\raggedright Availability} & \parbox[t]{0.18\linewidth}{\raggedright 0.6-1.0} & \parbox[t]{0.23\linewidth}{\raggedright Direct multiplication} & \parbox[t]{0.23\linewidth}{\raggedright Linear positive} \\
+\parbox[t]{0.23\linewidth}{\raggedright Signal Strength (dBm)} & \parbox[t]{0.18\linewidth}{\raggedright 50-100} & \parbox[t]{0.23\linewidth}{\raggedright Normalized to [0,1]} & \parbox[t]{0.23\linewidth}{\raggedright Linear positive} \\
+\parbox[t]{0.23\linewidth}{\raggedright Packet Loss} & \parbox[t]{0.18\linewidth}{\raggedright 0-0.1} & \parbox[t]{0.23\linewidth}{\raggedright $1 - packet\_loss$} & \parbox[t]{0.23\linewidth}{\raggedright Linear negative} \\
+\parbox[t]{0.23\linewidth}{\raggedright CPU Utilization} & \parbox[t]{0.18\linewidth}{\raggedright 0-1.0} & \parbox[t]{0.23\linewidth}{\raggedright $1 - cpu\_utilization$} & \parbox[t]{0.23\linewidth}{\raggedright Linear negative} \\
+\parbox[t]{0.23\linewidth}{\raggedright Success Rate} & \parbox[t]{0.18\linewidth}{\raggedright 0.8-1.0} & \parbox[t]{0.23\linewidth}{\raggedright Direct multiplication} & \parbox[t]{0.23\linewidth}{\raggedright Linear positive} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Trust Update Formula Components}
+\label{tab:trust_update}
+\begingroup
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}lll@{}}
+\toprule
+{\raggedright\textbf{Component}} & {\raggedright\textbf{Formula}} & {\raggedright\textbf{Description}} \\
+\midrule
+\parbox[t]{0.26\linewidth}{\raggedright Trust Update} & \parbox[t]{0.34\linewidth}{\raggedright $T_i^{(t+1)} = \alpha \cdot T_i^{(t)} + (1-\alpha) \cdot \sum_{j \in N(i)} w_{ij} \cdot f_{ij}$} & \parbox[t]{0.34\linewidth}{\raggedright Main update equation} \\
+\parbox[t]{0.26\linewidth}{\raggedright Learning Rate} & \parbox[t]{0.34\linewidth}{\raggedright $\alpha = 0.3$} & \parbox[t]{0.34\linewidth}{\raggedright Controls adaptation speed} \\
+\parbox[t]{0.26\linewidth}{\raggedright Neighbor Weight} & \parbox[t]{0.34\linewidth}{\raggedright $w_{ij} = \frac{1}{|N(i)|}$} & \parbox[t]{0.34\linewidth}{\raggedright Equal weighting strategy} \\
+\parbox[t]{0.26\linewidth}{\raggedright Factor Function} & \parbox[t]{0.34\linewidth}{\raggedright $f_{ij}(T_j, QoS_{ij})$} & \parbox[t]{0.34\linewidth}{\raggedright Layer-specific computation} \\
+\parbox[t]{0.26\linewidth}{\raggedright Trust Bounds} & \parbox[t]{0.34\linewidth}{\raggedright $T_i \in [0.01, 0.99]$} & \parbox[t]{0.34\linewidth}{\raggedright Prevents extreme values} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}

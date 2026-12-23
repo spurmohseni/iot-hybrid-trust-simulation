@@ -1,0 +1,103 @@
+\section{Problem Statement}
+\label{sec:problem_statement}
+
+Trust management remains challenging because uncertainty, incomplete observations, and heterogeneous evidence must be combined into consistent trust estimates \cite{josang2016subjectivelogic}.
+
+Trust is not a directly observable quantity but a latent variable whose value must be inferred from observable evidence generated during service interactions. In IoT environments, this evidence includes communication quality, service outcomes, behavioral consistency, resource availability, and contextual information.
+
+A fundamental challenge is that the observed quality of a service does not solely reflect the behavior of the service provider. Instead, it is jointly influenced by the provider itself and by the communication and computing infrastructure supporting service delivery. Packet losses, radio interference, edge resource contention, WAN congestion, or cloud processing delays may degrade the observed QoS even when the participating IoT devices operate correctly. Conversely, malicious or malfunctioning devices may produce poor service despite healthy infrastructure conditions. Without explicitly separating these effects, infrastructure-induced degradation can be incorrectly interpreted as reduced trustworthiness, resulting in biased trust estimation.
+
+Existing trust management approaches have significantly advanced reputation modeling, context-aware trust evaluation, graph-based trust inference, and adaptive learning techniques. Nevertheless, most approaches estimate trust directly from observed interactions while implicitly assuming that observed behavior accurately reflects the trustworthiness of participating entities. As a result, they rarely distinguish between degradation originating from infrastructure conditions and degradation caused by device behavior, nor do they explicitly model dependency relationships across communication and computing layers.
+
+Accordingly, the objective of this work is to construct a dependency-aware trust model that jointly captures peer interactions among IoT entities and dependency relationships across the supporting infrastructure. Rather than treating infrastructure quality as another contextual attribute, the model explicitly represents how infrastructure conditions influence trust observations while preserving the distinction between infrastructure state and device behavior.
+
+\subsection{System Abstraction}
+
+The model captures trust through three complementary abstractions: entities, relationships, and trust dimensions.
+
+\textbf{Entities.}
+The system comprises IoT devices that request or provide services together with infrastructure components that enable communication and computation. Devices may assume functional roles such as requesters, service providers, aggregators, controllers, or actuators, whereas infrastructure entities include radio access networks, edge computing nodes, wide-area networking components, and cloud services. These entities collectively determine the quality of observed service interactions.
+
+\textbf{Relationships.}
+Two distinct relationship types are considered. Horizontal relationships describe interactions among peer entities participating in service execution within the same functional layer. Vertical relationships describe dependency chains between IoT devices and the communication and computing infrastructure supporting service delivery. These relationships form complementary graphs that characterize service interactions and infrastructure dependencies. Collectively, these entities and relationships form two complementary graphs: a service interaction graph describing horizontal relationships and an infrastructure dependency graph describing vertical relationships.
+
+\textbf{Trust Dimensions.}
+Accordingly, trust is represented using two complementary dimensions. Horizontal trust evaluates the behavioral reliability of peer entities based on their direct interactions, whereas vertical trust evaluates the influence of infrastructure components on service delivery. Their integration enables trust estimation that distinguishes behavioral degradation from infrastructure-induced performance degradation.
+
+\subsection{System Model: Ecosystem of Entities and Relationships}
+
+The abstract entities and relationships introduced above are instantiated through a five-layer hierarchical IoT architecture that captures the dependency chain between service providers and the communication and computing infrastructure supporting service delivery. The layered model serves as the structural foundation for dependency-aware trust inference by explicitly representing both horizontal service interactions and vertical infrastructure dependencies.
+
+The layered architecture is adopted because each layer contributes distinct sources of uncertainty that influence trust estimation. Device interactions determine behavioral trust, whereas radio access, edge computing, wide-area networking, and cloud services introduce infrastructure conditions that may affect the observed quality of those interactions. Explicitly representing these dependencies enables the model to distinguish infrastructure-induced degradation from genuine behavioral changes while preserving scalability through localized trust computation within each layer.
+
+\subsubsection{Layer Descriptions}
+
+\paragraph{Device Layer}
+Provides the functional entities that request and provide IoT services. Trust-relevant observations include device reliability, data accuracy, interaction latency, and behavioral consistency. Typical realizations include sensors, actuators, drones, and similar smart devices.
+
+\paragraph{Radio Layer}
+Provides wireless connectivity between IoT devices and higher infrastructure layers. Trust-relevant observations include communication reliability, packet loss, latency, signal quality, and connectivity interruptions. Typical realizations include terrestrial base stations and satellite links.
+
+\paragraph{MEC Layer}
+Provides edge computing resources for local data processing and task offloading. Trust-relevant observations include CPU availability, processing latency, offloading success rate, and resource contention. Typical realizations include edge servers co-located with base stations. Trust management for MEC platforms has become increasingly important because service orchestration and resource allocation directly influence application reliability \cite{mcte2024jnca}.
+
+\paragraph{WAN Layer}
+Provides wide-area connectivity between edge infrastructure and cloud services. Trust-relevant observations include network latency, packet loss, bandwidth utilization, routing efficiency, and route reliability. Typical realizations include SD-WAN infrastructure and fiber backhaul. Recent SDN-assisted trust architectures similarly exploit infrastructure-level information to improve trust consistency under dynamic network conditions \cite{sdnzt2025jnca}.
+
+\paragraph{Cloud Layer}
+Provides global orchestration, long-term storage, and advanced analytics. Trust-relevant observations include processing capacity, CPU utilization, service success rate, and availability. Typical realizations include remote data centers and distributed cloud services.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{images/problem_statement.pdf}
+\caption{Illustrative shared-mobility and urban-grid service context. Grid \& Fleet Operations ($D_0$) submits a service intent involving cooperative V2X mobility and V2G support; device interactions and infrastructure dependencies provide distinct evidence for trust assessment. The example contextualizes the system abstraction and is not a separately evaluated simulation scenario.}
+\label{fig:system_model_problem}
+\end{figure}
+
+This shared-mobility and urban-grid example provides a concrete, real-world-motivated setting for the system abstraction: an application may depend on both a device service chain and supporting communication and computing infrastructure. It is included to aid interpretation, not to introduce a new IoT scenario as a contribution; the framework is evaluated using the separate synthetic conditions described in Section~\ref{sec:simulation_setup}.
+
+\subsubsection{Interactions Across the Ecosystem}
+
+Trust inference relies on two complementary interaction graphs.
+
+Horizontal interactions represent peer-to-peer service relationships among IoT devices participating in the same service workflow. These interactions provide behavioral evidence used for estimating entity trustworthiness.
+
+For example, a typical service chain follows the pattern:
+\begin{equation}
+    \text{Sensors } (D_1,\ldots,D_k) \rightarrow \text{Relay } (D_{k+1}) \rightarrow \text{Gateway } (D_{k+2}) \rightarrow \text{Controller } (D_{k+3}) \rightarrow \text{Actuator } (D_{k+4})
+\end{equation}
+These devices coordinate by exchanging data and services, with trust relationships emerging from direct peer interactions and observed QoS behavior. The specific device types and counts vary by application domain (agriculture, smart city, manufacturing, healthcare), but the structural pattern remains the same.
+
+Vertical interactions represent dependency relationships linking IoT devices with the communication and computing infrastructure supporting service execution. These dependencies characterize how infrastructure conditions influence the quality of observed interactions without directly reflecting the behavior of participating devices.
+
+Vertical interactions occur across infrastructure layers, following the dependency chain: Device Layer $\rightarrow$ Radio Layer $\rightarrow$ MEC Layer $\rightarrow$ WAN Layer $\rightarrow$ Cloud Layer. Trust and data propagate in both directions: upward from IoT devices through infrastructure layers to cloud services (carrying device observations and service requests), and downward from cloud services through infrastructure layers to devices (delivering service instructions, analytics results, and orchestration commands). This vertical propagation enables infrastructure quality assessment, where trust in infrastructure components (Radio nodes, MEC servers, WAN links, cloud services) influences device-level trust evaluations.
+
+\subsubsection{Trust Propagation Rationale: Why Both Horizontal and Vertical Trust Are Necessary}
+
+Neither horizontal nor vertical trust alone provides sufficient information for reliable trust estimation.
+
+Horizontal trust captures behavioral consistency among interacting entities but cannot determine whether degraded observations originate from device behavior or infrastructure conditions.
+
+Vertical trust evaluates infrastructure reliability but cannot explain behavioral inconsistencies that arise independently of infrastructure quality.
+
+Therefore, reliable trust estimation requires the joint interpretation of both interaction types. This motivates the dependency-aware hybrid framework developed in the next section.
+
+\paragraph{Trust Propagation Scenarios}:
+\begin{enumerate}
+    \item \textbf{Infrastructure-induced degradation}: Poor MEC performance reduces vertical trust, but horizontal trust among devices remains stable---indicating the issue originates from infrastructure rather than device behavior.
+    \item \textbf{Device-induced degradation}: A malfunctioning device exhibits degraded horizontal trust with peers (due to inconsistent QoS) while maintaining normal vertical trust---indicating device-level issues rather than infrastructure problems.
+\end{enumerate}
+
+\subsection{Entity Classes and Scope}
+\label{subsec:entity_classes}
+
+\paragraph{Scope}
+This paper focuses on trust computation for \textbf{normal} and \textbf{malfunctioning} entities. Adversary detection is outside scope; the trust stream produced here can be consumed by external detection modules evaluated in companion work.
+
+\paragraph{Entity Classes.}
+\begin{itemize}
+    \item \textbf{Normal devices}: operate within expected QoS profiles and functional specifications, showing stable convergence.
+    \item \textbf{Malfunctioning devices}: exhibit non-strategic QoS degradation (e.g., random failures, hardware issues, load-induced slowdowns). Their inconsistent QoS produces identifiable trust degradation patterns.
+\end{itemize}
+
+The preceding abstraction defines the entities, dependency relationships, and trust dimensions considered throughout this work. Building on this foundation, the next section develops the Dependency-aware Hybrid Trust Framework, where horizontal interactions are modeled through Conditional Random Fields and vertical infrastructure dependencies are represented using Factor Graphs to jointly infer trust under dynamic operating conditions.

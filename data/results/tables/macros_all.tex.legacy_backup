@@ -1,0 +1,50 @@
+% Auto-generated from the 30-seed results (results/final-30seed).
+% DO NOT HAND-EDIT. Regenerate by aggregating results/final-30seed/*/*_summary.json
+% and *_arrays.npz (see analysis). Harmonic fusion w_H=0.767, w_V=0.233,
+% floors theta_H=0.35, theta_V=0.25. n=30 seeds per scenario.
+
+\newcommand{\SOneFinalAvgTrust}{0.687573}
+\newcommand{\SOneFinalAvgTrustCI}{0.688 [0.686, 0.689]}
+\newcommand{\SOneNormalFinalTrust}{0.757332}
+\newcommand{\SOneMalfunctioningFinalTrust}{0.059736}
+\newcommand{\SOneClassSeparation}{0.697596}
+\newcommand{\SOneClassSeparationCI}{0.698 [0.694, 0.701]}
+\newcommand{\SOneCrossDeviceStdFinal}{0.221956}
+\newcommand{\SOneTemporalTrustStd}{0.008974}
+\newcommand{\SOneMeanOffDiagCorrelation}{0.055747}
+\newcommand{\STwoFinalAvgDeviceTrust}{0.480494}
+\newcommand{\STwoFinalAvgDeviceTrustCI}{0.480 [0.477, 0.484]}
+\newcommand{\STwoQoSCorrelationLatency}{-0.012970}
+\newcommand{\STwoQoSCorrelationAvailability}{0.002652}
+\newcommand{\STwoQoSCorrelationThroughput}{0.002064}
+\newcommand{\STwoCrossDeviceStdFinal}{0.022912}
+\newcommand{\STwoTemporalTrustStd}{0.057024}
+\newcommand{\STwoMECTrustFinalMean}{0.474916}
+\newcommand{\STwoCloudTrustFinalMean}{0.477800}
+\newcommand{\STwoRadioTrustFinalMean}{0.508669}
+\newcommand{\STwoWANTrustFinalMean}{0.517425}
+\newcommand{\SThreeFinalAvgHorizontal}{0.715045}
+\newcommand{\SThreeFinalAvgVertical}{0.634267}
+\newcommand{\SThreeFinalAvgJoint}{0.687240}
+\newcommand{\SThreeFinalAvgJointCI}{0.687 [0.686, 0.688]}
+\newcommand{\SThreeNormalFinalTrust}{0.725115}
+\newcommand{\SThreeMalfunctioningFinalTrust}{0.346365}
+\newcommand{\SThreeClassSeparation}{0.378750}
+\newcommand{\SThreeMeanHVCorrelation}{-0.011411}
+\newcommand{\SThreeMeanHVCorrelationCI}{-0.011411 [-0.015908, -0.006913]}
+\newcommand{\SThreeFusionBreachedFraction}{0.067531}
+\newcommand{\SThreeCrossDeviceStdFinal}{0.126395}
+\newcommand{\SThreeTemporalTrustStd}{0.007931}
+\newcommand{\SThreeHFinalXDevStd}{0.151202}
+\newcommand{\SThreeVFinalXDevStd}{0.030733}
+\newcommand{\SThreeJFinalXDevStd}{0.126395}
+\newcommand{\SThreeHTemporalStd}{0.012114}
+\newcommand{\SThreeVTemporalStd}{0.026498}
+\newcommand{\SThreeJTemporalStd}{0.007931}
+\newcommand{\JointWeightH}{0.767}
+\newcommand{\JointWeightV}{0.233}
+\newcommand{\JointFloorH}{0.35}
+\newcommand{\JointFloorV}{0.25}
+\newcommand{\SOneFinaltrustmean}{\SOneFinalAvgTrust}
+\newcommand{\STwoFinaltrustmean}{\STwoFinalAvgDeviceTrust}
+\newcommand{\SThreeFinaltrustmean}{\SThreeFinalAvgJoint}

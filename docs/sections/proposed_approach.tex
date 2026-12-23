@@ -1,0 +1,225 @@
+\section{Proposed Approach}
+\label{sec:proposed_approach}
+
+\subsection{Framework Overview}
+
+The proposed \emph{Dependency-aware Hybrid Trust Framework} performs trust inference by jointly modeling peer interactions and infrastructure dependencies. Rather than estimating trust directly from observed service outcomes, the framework separates behavioral evidence from infrastructure-induced effects and integrates them through complementary probabilistic graphical models. Observable performance measurements collected during service interactions are first processed to estimate \textbf{Horizontal Trust} among peer IoT devices using Conditional Random Fields (CRFs). In parallel, infrastructure performance measurements are used to propagate \textbf{Vertical Trust} across communication and computing layers using Factor Graphs (FGs). The two trust dimensions are then combined to produce a joint trust estimate that reflects both device behavior and infrastructure conditions while reducing the risk of attributing infrastructure-induced degradation to otherwise trustworthy devices. The hierarchical architecture follows established edge--cloud IoT deployment principles while extending them with dependency-aware probabilistic trust propagation \cite{shi2016edge,bonomi2012fog}. Figure~\ref{fig:system_model_architecture} illustrates the deployment context: IoT devices (Domain~C) interact through service composition $G_S$, supported by multi-layer infrastructure (Domain~B), with the Trust Management System (TMS) acting as the external trustor whose internal assessment pipeline is shown in Figure~\ref{fig:tms_assessment}.
+
+Accordingly, the framework follows four consecutive stages:
+
+\begin{enumerate}
+    \item Collection of interaction and infrastructure performance observations;
+    \item Horizontal Trust computation through CRFs;
+    \item Vertical Trust propagation through performance-dependent Factor Graphs;
+    \item Joint trust aggregation for final trust estimation.
+\end{enumerate}
+
+The following subsections describe each stage in detail.
+
+The framework therefore separates trust inference into two complementary processes: behavioral trust estimation among peer devices and dependency-aware trust propagation across infrastructure layers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/system_model.pdf}
+\caption{Illustrative mapping of the system abstraction to a shared-mobility and urban-grid service. Domain~A contains the service requester, orchestrator, and TMS; the TMS is part of the platform control plane but remains outside the trustee graph. Domain~B represents supporting communication and computing infrastructure, and Domain~C represents the IoT service participants and their composition $G_S$. The application-specific entities provide context rather than a separately evaluated deployment.}
+\label{fig:system_model_architecture}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/proposed_solution_model.pdf}
+\caption{Illustration of the proposed dual-channel assessment in the same service context. The horizontal CRF estimates $T_H$ from peer evidence, the QoS-conditioned Factor Graph estimates $T_V$ over service-scoped infrastructure dependencies, and their fusion produces $T_J$ for orchestration. The scenario-specific labels illustrate the model's application, not an additional methodological contribution.}
+\label{fig:proposed_model_architecture}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{images/trust_management_system_tms_assessment.pdf}
+\caption{Trust Management System (TMS) internal assessment pipeline. Domain C (IoT devices) and Domain B (infrastructure) feed evidence into an Interaction \& Infrastructure Observation Collector that separates attributable device behavior from infrastructure QoS. Parallel Horizontal CRF and Vertical Factor Graph engines produce $T_H$ and $T_V$; Joint Trust Aggregation computes $T_J=F(T_H,T_V)$ subject to acceptability floors $\theta_H,\theta_V$ and publishes $(T_H,T_V,T_J)$ to the Service Orchestrator (Domain A) for trust-aware decision support.}
+\label{fig:tms_assessment}
+\end{figure}
+
+\subsection{Horizontal Trust using Conditional Random Fields (CRFs)}
+
+Figure~\ref{fig:proposed_model_architecture} provides an application-level illustration of the two trust channels and their fusion; the model definitions that follow remain independent of this particular service example.
+
+Horizontal Trust models behavioral relationships among peer IoT devices participating in service interactions. Because neighboring devices often exhibit correlated behavior, trust estimation is formulated as a structured prediction problem in which each device's trust depends both on its own observed service-quality features and on the behavior of neighboring devices. Conditional Random Fields (CRFs), originally introduced by Lafferty et al.~\cite{lafferty2001crf}, naturally capture these local dependencies by estimating trust directly from observed features while modeling behavioral correlations among neighboring devices. Continuous-valued CRFs have also been formulated for structured regression, including efficient inference on large graphs \cite{ristovski2013continuous}. The present work adopts this established continuous-CRF formalism while restricting its latent trust variables to $[0,1]$; the intended contribution lies in the trust-specific evidence and interaction potentials and their separation from infrastructure-dependent trust, not in introducing continuous CRFs as a model class.
+
+Let $\mathcal{G} = (V, E)$ be an undirected graph where $V = \{v_1, v_2, \ldots, v_n\}$ represents IoT devices and $E$ represents trust relationships (edges) between neighboring devices. For each device $v_i \in V$, we observe service-quality features $X_i$ and represent its latent trustworthiness by a continuous variable $y_i \in [0, 1]$. Let $\mathbf{y} = (y_1, \ldots, y_n)$ and $\mathbf{X} = (X_1, \ldots, X_n)$. Since the trust variables are continuous, the CRF specifies a conditional density over $\mathbf{y}$ with respect to Lebesgue measure on $[0,1]^n$:
+
+\begin{equation}
+p(\mathbf{y}|\mathbf{X}) = \frac{1}{Z(\mathbf{X})} \exp \Bigg( \sum_{i \in V} \psi_i(y_i, X_i) + \sum_{(i,j) \in E} \psi_{ij}(y_i, y_j, X_{ij}) \Bigg)
+\label{eq:crf_formulation}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $\mathbf{y} = (y_1, y_2, \ldots, y_n)$: Continuous trust values for all devices, where each $y_i \in [0, 1]$ represents the trustworthiness of device $v_i$ (higher values indicate greater trust)
+    \item $\mathbf{X} = (X_1, X_2, \ldots, X_n)$: Observed evidence features for all devices
+    \item $\psi_i(y_i, X_i)$: Node potential function for device $v_i$. The implemented evidence set is: service quality measured \emph{relative to the QoS requirement of the service the device is bound to}, the aggregate feedback the device has received from its requesters, attributable protocol/behaviour evidence, and the device's recent interaction outcome rate. Raw latency, jitter, and signal strength are deliberately excluded, because they are conditioned on the infrastructure layers and would leak vertical evidence into the horizontal channel.
+    \item $\psi_{ij}(y_i, y_j, X_{ij})$: Edge potential function for connected devices $(v_i, v_j)$, modeling trust similarity and asymmetric peer influence, where the requester's assessment of the provider carries the evidential weight
+\end{itemize}
+
+where $Z(\mathbf{X})$ is the partition function. Because $\mathbf{y}$ is continuous, normalization requires integrating over its full support:
+\begin{equation}
+Z(\mathbf{X}) = \int_{[0,1]^n} \exp \Bigg( \sum_{i \in V} \psi_i(y_i, X_i) + \sum_{(i,j) \in E} \psi_{ij}(y_i, y_j, X_{ij}) \Bigg) \, d\mathbf{y}
+\label{eq:crf_partition_function}
+\end{equation}
+provided the exponential energy is integrable over this bounded domain. Thus, $p(\mathbf{y}|\mathbf{X})$ is a density, not a probability mass assigned to one exact trust vector, and its integral over $[0,1]^n$ is one.
+
+The CRF formulation therefore captures local behavioral consistency and peer influence while remaining independent of infrastructure-layer dependencies. Those dependencies are addressed separately through the Vertical Trust model presented next.
+
+\subsection{QoS Parameters by Infrastructure Layer}
+
+Trust computation incorporates performance metrics that vary across infrastructure layers. Each layer exhibits distinct performance characteristics that influence trust assessment, as detailed in Table~\ref{tab:trust_dimensions}. These layer-specific metrics serve as inputs to the trust computation algorithms: horizontal trust (CRF-based) considers device-level service-quality metrics for peer-to-peer assessment, while vertical trust (Factor Graph-based) incorporates infrastructure-layer metrics for dependency-aware trust propagation.
+
+\begin{table}[h]
+\centering
+\caption{QoS Parameters by Entity Type}
+\label{tab:trust_dimensions}
+\begingroup
+\small
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}ll@{}}
+\toprule
+{\raggedright\textbf{Entity}} & {\raggedright\textbf{QoS Parameters Considered}} \\
+\midrule
+\parbox[t]{0.28\linewidth}{\raggedright IoT Devices} & \parbox[t]{0.68\linewidth}{\raggedright Device Reliability, Data Accuracy, Latency, Jitter, Signal Strength} \\
+\parbox[t]{0.28\linewidth}{\raggedright Radio Nodes} & \parbox[t]{0.68\linewidth}{\raggedright Signal Quality, Packet Loss, Availability, Bandwidth, Reliability} \\
+\parbox[t]{0.28\linewidth}{\raggedright MEC Servers} & \parbox[t]{0.68\linewidth}{\raggedright CPU Availability, MEC Offloading Success Rate, Processing Latency, Reliability} \\
+\parbox[t]{0.28\linewidth}{\raggedright WAN/SD-WAN} & \parbox[t]{0.68\linewidth}{\raggedright Network Latency, Bandwidth Utilization, Packet Loss, Route Reliability, Availability} \\
+\parbox[t]{0.28\linewidth}{\raggedright Cloud Servers} & \parbox[t]{0.68\linewidth}{\raggedright Processing Latency, CPU Utilization, Success Rate, Availability} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\subsection{Vertical Trust using Factor Graphs with QoS Integration}
+
+While Horizontal Trust captures behavioral relationships among peer IoT devices, Vertical Trust models dependency relationships between service providers and the communication and computing infrastructure supporting service delivery. Because these dependencies span multiple infrastructure layers with different performance characteristics, they are naturally represented using Factor Graphs (FGs), introduced by Kschischang et al.~\cite{kschischang2001factor}, where latent trust variables are connected through performance-dependent factor functions.
+
+In this formulation, variable nodes represent latent trust values of infrastructure entities (e.g., Radio nodes, MEC servers, WAN segments, and cloud services), while factor nodes encode how infrastructure performance influences trust propagation across adjacent layers.
+
+\subsubsection{Layer Dependencies}
+
+The resulting model supports arbitrary $L$-layer architectures with configurable inter-layer dependencies. Let $\mathcal{L} = \{l_1, l_2, \ldots, l_L\}$ denote the set of infrastructure layers, and let $\mathcal{D} \subseteq \mathcal{L} \times \mathcal{L}$ denote the dependency relation where $(l_i, l_j) \in \mathcal{D}$ indicates that layer $l_j$ depends on layer $l_i$ for trust propagation. Trust is propagated from supporting infrastructure layers toward dependent service layers according to the dependency graph. In factor-graph terms, each entity trust variable $T_i$ is connected to one or more factor nodes $f_{ij}$, and each factor node encodes how the source trust $T_j$ and the observed link or layer performance modify the target trust update.
+
+\subsubsection{Trust Update Formulation}
+
+The trust update follows the factor graph formulation:
+
+\begin{equation}
+T_i^{(t+1)} = \alpha \cdot T_i^{(t)} + (1-\alpha) \cdot \sum_{j \in N(i)} w_{ij} \cdot f_{ij}(T_j^{(t)}, \text{QoS}_{ij}^{(t)})
+\label{eq:vertical_trust}
+\end{equation}
+
+where:
+\begin{itemize}
+    \item $T_i^{(t)}$: Trust of entity $i$ at time $t$
+    \item $\alpha \in (0, 1)$: Trust update learning rate controlling the balance between historical trust and new observations
+    \item $N(i)$: Set of source entities that entity $i$ depends on (determined by $\mathcal{D}$)
+    \item $w_{ij}$: Normalized connection weight satisfying $\sum_{j \in N(i)} w_{ij} = 1$
+    \item $f_{ij}$: Layer-specific factor function mapping source trust and performance metrics to trust contribution
+    \item $\text{QoS}_{ij}^{(t)}$: Time-varying quality metrics for the connection between entities $i$ and $j$
+\end{itemize}
+
+\subsubsection{Layer-Specific Factor Functions}
+
+Each layer transition $(l_s, l_t) \in \mathcal{D}$ employs a specialized factor function $f_{l_s \rightarrow l_t}$ that combines the source trust with relevant performance metrics. The general form is:
+
+\begin{equation}
+f_{l_s \rightarrow l_t}(T_j, \text{QoS}) = T_j \cdot g_{l_s \rightarrow l_t}(\text{QoS})
+\label{eq:general_factor}
+\end{equation}
+
+where $g_{l_s \rightarrow l_t}: \mathbb{R}^m \rightarrow [0, 1]$ is a performance aggregation function that combines $m$ layer-relevant service-quality metrics into a single trust modifier. For each layer transition, $g_{l_s \rightarrow l_t}$ takes the form:
+
+\begin{equation}
+g_{l_s \rightarrow l_t}(\text{QoS}) = \sum_{k=1}^{m} w_k \cdot h_k(\text{QoS}_k)
+\label{eq:qos_aggregation}
+\end{equation}
+
+where $w_k$ are normalized weights ($\sum_k w_k = 1$) reflecting the relative importance of each performance metric, and $h_k$ are metric-specific transformation functions that normalize observed values to $[0, 1]$. Common transformations include:
+\begin{itemize}
+    \item \textbf{Exponential decay}: $h_k(x) = e^{-x/\tau}$ for latency-type metrics (lower is better)
+    \item \textbf{Linear scaling}: $h_k(x) = x/x_{\max}$ for bounded positive metrics
+    \item \textbf{Complement}: $h_k(x) = 1 - x$ for metrics where lower values indicate better quality (e.g., packet loss, CPU utilization)
+\end{itemize}
+
+The specific layer configuration and parameter values are deployment dependent; the values used in the evaluation are given in Section~\ref{sec:simulation_setup}.
+
+\subsection{Joint Trust Aggregation}
+
+The joint formulation integrates complementary information provided by the two trust dimensions. Horizontal Trust reflects the observed behavior of interacting IoT devices, whereas Vertical Trust captures the influence of the communication and computing infrastructure supporting those interactions. Their combination mitigates the ambiguity between infrastructure-induced service degradation and genuine behavioral anomalies identified in Section~\ref{sec:problem_statement}. Consequently, trust estimates become more resilient to transient infrastructure disturbances while remaining sensitive to persistent device misbehavior.
+
+\subsubsection{Aggregation is application-dependent}
+
+The two dimensions answer different questions and are expressed on different scales, so \emph{how} they are combined is a modelling decision rather than a tuning detail. A weighted sum is \emph{compensatory}: a high horizontal score can offset a severely degraded vertical score. This is appropriate for best-effort services, where a well-behaved device on a mediocre path is still worth serving. It is inappropriate for safety-critical functions, where a failed infrastructure component must not be masked by good behaviour.
+
+We therefore define the aggregation as a selectable rule and report which rule produced the reported values. Four rules are supported:
+
+\begin{itemize}
+    \item \textbf{Weighted sum} --- fully compensatory. $T_J = w_H T_H + w_V T_V$. Suitable for best-effort analytics and sensing.
+    \item \textbf{Minimum} --- non-compensatory; the composite equals the weaker dimension below a floor. Suitable for safety-critical control, where a service is only as trustworthy as its weakest requirement.
+    \item \textbf{Harmonic mean} --- smooth and non-compensatory, requiring no floor and therefore introducing no discontinuity. Suitable when a downstream process thresholds $T_J$, or when service selection must penalise imbalance.
+    \item \textbf{Veto} --- strictest; any floor breach disqualifies the device. Suitable for admission and quarantine decisions.
+\end{itemize}
+
+The general form is
+
+\begin{equation}
+T_{joint}^{(t)} =
+\begin{cases}
+\mathcal{A}\!\left(T_H^{(t)}, T_V^{(t)}\right) & \text{if } T_H^{(t)} \geq \theta_H \ \wedge\ T_V^{(t)} \geq \theta_V \\[4pt]
+\mathcal{B}\!\left(T_H^{(t)}, T_V^{(t)}\right) & \text{otherwise}
+\end{cases}
+\label{eq:joint_trust}
+\end{equation}
+
+where $\theta_H$ and $\theta_V$ are \emph{acceptability floors} --- the minimum trust each dimension must reach before compensation is permitted --- and $\mathcal{A}, \mathcal{B}$ are the above-threshold and below-threshold aggregators. For the weighted-sum rule $\mathcal{A} = \mathcal{B} = w_H T_H + w_V T_V$; for the minimum rule $\mathcal{B} = \min(T_H, T_V)$; for the veto rule $\mathcal{B} = 0$. The harmonic rule is applied globally rather than only below the floor, since it is smooth by construction and needs no gate; gating it would reintroduce the discontinuity it exists to avoid.
+
+\subsubsection{The two channels are now commensurable}
+
+The aggregation above is only meaningful if the two inputs are comparable. Two properties of the implementation establish that:
+
+\begin{itemize}
+    \item \textbf{One update law.} Horizontal trust is computed by a single bounded update law shared by every scenario; it converges toward a target interval and does not drift. An earlier formulation applied an uncapped positive reinforcement that drove horizontal trust asymptotically to 1.0, making it a function of elapsed time rather than of behaviour; that formulation is retired. Both channels are now functions of observed evidence rather than of run duration.
+    \item \textbf{Disjoint evidence, comparable scale.} The horizontal channel consumes behaviour-only evidence (requirement-relative service quality, attributable outcomes, peer feedback) and the vertical channel consumes infrastructure QoS. Neither consumes the other's evidence, and both are bounded to $[0,1]$. Their near-zero correlation in the reported runs is the expected signature of disjoint evidence, not a defect.
+\end{itemize}
+
+Two properties are worth stating explicitly, because they are frequently conflated:
+
+\begin{itemize}
+    \item \textbf{Weights are not thresholds.} The weights $(w_H, w_V)$ are mixing coefficients constrained by $w_H + w_V = 1$ and answer ``how much does each channel count?''. The floors $(\theta_H, \theta_V)$ are unconstrained acceptability levels in trust units and answer ``what is the minimum acceptable?''. The floors make the outcome independent of the weights whenever either dimension is degraded.
+    \item \textbf{The rule is declared, not fitted.} Because the two dimensions have different dynamic ranges and different semantics, no single weight is identifiable from the data: an objective based on class separation drives $w_V \to 0$, since the vertical channel is by construction blind to device behaviour. The weights are therefore reported as a policy constant, and sensitivity to them is reported alongside the results.
+\end{itemize}
+
+Because the appropriate rule depends on the deployment, the aggregation policy, its floors and its weights are configuration rather than code. The values used in our evaluation are reported in Section~\ref{sec:simulation_setup}.
+
+\begin{algorithm}[t]
+\caption{Dependency-aware Trust Computation Procedure}
+\label{alg:framework}
+\begin{algorithmic}[1]
+\STATE Collect performance observations from service interactions and infrastructure layers
+\STATE Compute Horizontal Trust among peer IoT devices using the CRF model
+\STATE Propagate Vertical Trust through infrastructure dependencies using the Factor Graph
+\STATE Aggregate Horizontal and Vertical Trust to obtain Joint Trust
+\STATE Store updated trust values for subsequent trust-aware decision support
+\STATE Repeat as new observations become available
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Computational Distribution and Scalability}
+
+Trust computation is distributed across infrastructure layers rather than executed on resource-constrained devices. Devices act as \textbf{trust consumers}, querying cached trust values from edge servers for decision support (service selection, routing, resource allocation).
+
+Horizontal trust computation employs a k-nearest neighbors (k-NN) approach, limiting computational cost from $O(n^2)$ to $O(n \cdot k)$ where $k \ll n$. Each device maintains trust relationships with only its $k$ nearest neighbors based on feature similarity, enabling efficient CRF computation for regional device clusters. The cloud layer coordinates global trust across edge regions and computes vertical trust propagation via Factor Graphs with cost $O(n \cdot L)$ where $L$ is the number of infrastructure layers. Trust values are updated incrementally based on interaction outcomes, avoiding full recomputation each cycle. This hierarchical distribution enables scalable deployment while maintaining decision support capabilities. Specific parameter values ($k$, $L$, latency requirements) used in our evaluation are detailed in Section~\ref{sec:simulation_setup}.
+
+\subsection{Assumptions, Scope, and Limitations}
+
+The framework models Horizontal Trust between peer devices and Vertical Trust across infrastructure layers. The layer dependency structure $\mathcal{D}$ is configurable; our evaluation employs a representative multi-layer IoT architecture (specific layers detailed in Section~\ref{sec:simulation_setup}). Intra-layer infrastructure trust (e.g., edge-to-edge) is aggregated via vertical factors. Direct device$\rightarrow$infrastructure-node trust tracking is not included to preserve computational tractability at scale; vertical aggregation captures collective device feedback about infrastructure quality. This design choice keeps the model focused on dependency-aware trust propagation rather than exhaustive trust modeling of every possible interaction.
+
+% [Detection and mitigation content intentionally omitted in Manuscript 1 scope]
+
+% Evaluation methodology and visualization policies are discussed with results.

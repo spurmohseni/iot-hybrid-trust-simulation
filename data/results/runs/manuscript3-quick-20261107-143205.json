@@ -1,0 +1,29 @@
+{
+  "version": "manuscript3-quick-20261107-143205",
+  "mode": "quick",
+  "scenarios": [
+    "s2",
+    "s3"
+  ],
+  "seeds": 1,
+  "workers": 1,
+  "elapsed_seconds": 10.69,
+  "results": [
+    {
+      "scenario": "s2",
+      "seed": 0,
+      "status": "failed",
+      "mode": "quick",
+      "num_devices": 50,
+      "num_time_steps": 20
+    },
+    {
+      "scenario": "s3",
+      "seed": 0,
+      "status": "ok",
+      "mode": "quick",
+      "num_devices": 50,
+      "num_time_steps": 20
+    }
+  ]
+}

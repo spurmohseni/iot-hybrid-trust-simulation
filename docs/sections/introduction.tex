@@ -1,0 +1,59 @@
+\section{Introduction}
+\label{sec:introduction}
+
+% PATCH A — Terminology frozen:
+%   Framework name: "Dependency-aware Hybrid Trust Framework"
+%   Internal components: Horizontal Trust, Vertical Trust, Joint Trust
+%   Avoid mixing alternative names (hybrid trust, integrated trust, cross-layer trust, etc.)
+% PATCH B — Introduction → Related Work transition improved (see transition sentence after contributions)
+% ---------------------------------------------------------------------------
+% REVIEWER COMMENT RESPONSES (Dr. Akbari's Comments / Roadmap Step 1)
+% Comment 1: introduce trust before any telecom/infrastructure detail.
+% Comment 2: do not open with heterogeneous-infrastructure/telecom stack.
+% Comment 3: remove unnecessary telecom details (SD-WAN, slicing, orchestration, 5G).
+% Comment 4: introduce trust in IoT as the subject, then the research landscape.
+% Comment 5: state the research gap (device behavior vs. infrastructure-induced degradation).
+% Comment 6: solution must follow the gap, not precede it.
+% Comment 7: no SD-WAN / 5G / slicing / orchestration framing.
+% Comment 9: contributions should naturally follow the motivation.
+% Comment 8 (strengthened): contributions now follow a clear motivation -> gap -> solution arc.
+% All \textbf{} emphasis removed from the Introduction per reviewer request.
+% PATCH I-1 (no invented performance claims): proposed-framework sentence reworded to
+%   avoid implicit sub-100ms / >=10^4 scaling claims not measured in evaluation.
+% PATCH I-2 (contributions): 3 items, no timing/scalability-beyond-experiments claims.
+% PATCH I-3 (citation placement): cite immediately after the supported statement,
+%   not dumped at paragraph end. (Alhandi2013/Becher2024 mapped to frozen keys Aaqib2023 / Perera2016context.)
+% PATCH I-4 (FROZEN citation policy for remainder of manuscript):
+%   every citation must answer "What specific statement is this reference supporting?";
+%   1 def/established fact -> cite right after sentence; 2 technical claim -> cite after claim;
+%   3 research trend -> cite at end of the trend sentence; 4 one citation supports one statement;
+%   5 avoid 5-10 refs piled at paragraph end unless all back one observation.
+% ---------------------------------------------------------------------------
+
+% --- Paragraph 1: Motivating scenario (Comment 1, 2, 3; introduces trust problem immediately, no telecom detail) ---
+Modern IoT ecosystems integrate heterogeneous devices, edge resources, and cloud services, forming distributed architectures that require trustworthy coordination across multiple infrastructure layers \cite{gubbi2013vision,shi2016edge,bonomi2012fog}. Internet of Things (IoT) applications increasingly rely on interconnected sensing, communication, computing, and control services to support critical domains such as industrial automation, smart cities, healthcare, and intelligent transportation. In these environments, service requests typically traverse communication and computing infrastructures before reaching the target IoT devices. When service quality deteriorates because of communication failures, network congestion, or resource limitations, conventional trust management mechanisms frequently attribute the degradation to the service provider itself. Consequently, trustworthy devices may receive unfairly reduced trust scores even though the observed degradation originates from the underlying infrastructure rather than malicious or unreliable behavior. This ambiguity motivates the need for trust mechanisms that can distinguish device behavior from infrastructure-induced service degradation.
+
+% --- Paragraph 2: Trust in IoT (Comment 2, 4; establishes trust as the subject) ---
+Trust has become a fundamental component of IoT systems because autonomous devices continuously interact with previously unknown entities while making decisions without direct human supervision \cite{yan2014survey,sicari2015security}. Unlike conventional security mechanisms, which primarily establish authentication and access control, trust management estimates the expected reliability and credibility of service providers based on historical interactions, contextual information, recommendations, and observed quality of service \cite{aaqib2023trust}. Trust values therefore evolve dynamically as new evidence becomes available, enabling IoT systems to identify reliable partners, mitigate malicious behavior, and improve the robustness of distributed services \cite{aaqib2023trust}. Recent surveys further show that modern trust management increasingly incorporates contextual information, adaptive inference, recommendation credibility, and learning-based models to improve trust estimation in dynamic environments \cite{aaqib2023trust,perera2016context,roy2024siot}.
+
+% --- Paragraph 3: Current research landscape (Comment 4; reviewer's call to introduce trust before telecom) ---
+Existing IoT trust-management approaches have explored context-aware assessment, edge-centric trust, graph-based inference, and learning-assisted methods \cite{perera2016context,cheng2025qos,awan2025trustaware,farhat2025interaction,cheng2026dlgtrust,konsta2023survey,bouferroum2025tca,han2026gnn}. However, these approaches differ in how they represent the relationship between provider behavior and the infrastructure supporting service delivery. Since observed service quality depends on both, trust inference based only on interaction outcomes may conflate device-level malfunction with infrastructure-induced degradation. This motivates a framework that models these sources of evidence separately and makes their contributions to the final trust estimate explicit. Communication failures, network congestion, and resource contention in multi-layer IoT deployments further illustrate this ambiguity.
+
+% --- Paragraph 4: Research gap (Comment 5; gap precedes the solution) ---
+In practical IoT deployments, observed service quality depends not only on the behavior of IoT devices but also on the communication and computing infrastructure supporting service delivery. Communication failures, resource contention, edge-server overload, or cloud processing delays may all reduce the observed quality of service while leaving the underlying device behavior unchanged. Existing trust models rarely distinguish these multiple sources of degradation, causing infrastructure-related performance fluctuations to propagate directly into trust estimation. As a result, trustworthy entities may be penalized because infrastructure effects become indistinguishable from malicious or unreliable behavior.
+
+% --- Paragraph 5: Proposed solution (Comment 5, 6, 7; no slicing/orchestration/SD-WAN/5G framing) ---
+To address this limitation, we propose a dependency-aware hybrid trust framework that jointly models trust relationships among IoT entities and the dependencies between service providers and the supporting infrastructure. The framework combines horizontal trust computation among homogeneous entities with vertical trust propagation across infrastructure layers. Conditional Random Fields, originally proposed by Lafferty et al.~\cite{lafferty2001crf}, capture trust dependencies among peer entities, while QoS-conditioned Factor Graphs, introduced by Kschischang et al.~\cite{kschischang2001factor}, model the influence of communication and computing infrastructure on trust propagation. By explicitly modeling these dependencies, the framework separates infrastructure-induced service degradation from device behavior, enabling trust assessments that more accurately reflect the actual reliability of IoT entities while remaining applicable to communication and computing environments.
+
+% --- Transition to contributions (Comment 8/9: contributions follow the motivation) ---
+Based on the above observations, this paper makes the following contributions.
+
+\begin{itemize}
+  \item We propose a dependency-aware hybrid trust framework that jointly models horizontal trust relationships among IoT entities and vertical trust dependencies across communication and computing infrastructure, enabling trust estimation that distinguishes service-provider behavior from infrastructure conditions.
+  \item We develop a probabilistic trust inference model that combines Conditional Random Fields for horizontal trust computation with QoS-conditioned Factor Graphs for vertical trust propagation, allowing dependency-aware reasoning across infrastructure layers.
+  \item We evaluate the framework through separate horizontal-trust, vertical-trust, and joint-trust scenarios over repeated simulation seeds. The evaluation quantifies normal-versus-malfunctioning trust separation, the relationship between infrastructure QoS and vertical trust, and the behavior of the fused estimate under simulated infrastructure failures. These experiments characterize the framework under the specified synthetic conditions; validation against real IoT traces and direct comparisons with external trust-management methods remain future work.
+\end{itemize}
+
+The growing diversity of trust management techniques has resulted in numerous approaches that differ in their underlying trust models, contextual assumptions, and inference mechanisms. The following section reviews these developments and highlights the limitations that motivate the dependency-aware hybrid framework.
+
+The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews trust, context/QoS-aware decision-making, and edge/MEC perspectives relevant to our approach. Section~\ref{sec:problem_statement} formalizes the problem. Section~\ref{sec:proposed_approach} presents the two-dimensional trust model and fusion. Section~\ref{sec:simulation_setup} describes the setup and datasets; Section~\ref{sec:simulation_results} reports results and ablation analyses; Section~\ref{sec:conclusion} concludes.

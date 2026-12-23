@@ -1,0 +1,255 @@
+{
+  "generated_at_utc": "2026-12-22T11:46:35.650937+00:00",
+  "scenario_call_path": "S2 input generation only; no simulation executed",
+  "scenario_entry_point": "VerticalOnlySimulation.generate_synthetic_data(); compute_vertical_trust() and all time-step processing were not called.",
+  "reconstruction_status": "Retrospective deterministic reconstruction from current Manuscript 3 code/configuration; the historical run did not archive these raw inputs.",
+  "seed": 30,
+  "config_profile": "manuscript3",
+  "device_count": 1000,
+  "malfunctioning_device_ratio": 0.0,
+  "normal_device_count": 1000,
+  "malfunctioning_device_count": 0,
+  "time_steps_not_generated": 100,
+  "infrastructure_counts": {
+    "MEC": 10,
+    "Cloud": 3,
+    "Radio": 5,
+    "WAN": 15
+  },
+  "copula_available": true,
+  "device_generation_methods": [
+    "copula"
+  ],
+  "class_labels": "Not used in copula plots. S2 has a normal-device population; device_type is a generated hardware category, not a behavior class.",
+  "copula_dependence": {
+    "config_scalar_copula_rank_correlation": 0.3,
+    "note": "The active generator uses its hard-coded pairwise latent Gaussian matrix; the scalar config field is not read when constructing it.",
+    "max_abs_observed_spearman_residual_vs_implied_target": 0.03133571514916189
+  },
+  "marginal_summary": {
+    "trust_level": {
+      "count": 1000,
+      "mean": 0.6917546201849073,
+      "std": 0.1428254257748958,
+      "min": 0.3051859958441889,
+      "median": 0.7088929775869767,
+      "max": 0.8992115146453217,
+      "ks_distance_vs_configured_transform": 0.04479999999999995,
+      "lower_pct": 0.0,
+      "upper_pct": 0.0
+    },
+    "latency_ms": {
+      "count": 1000,
+      "mean": 31.54399798798079,
+      "std": 42.528580893710966,
+      "min": 10.88714180391549,
+      "median": 14.611685302618143,
+      "max": 199.999948395679,
+      "ks_distance_vs_configured_transform": 0.041800000000000004,
+      "lower_pct": 0.0,
+      "upper_pct": 0.2
+    },
+    "reliability": {
+      "count": 1000,
+      "mean": 0.7926580734978456,
+      "std": 0.09609701277373452,
+      "min": 0.5,
+      "median": 0.7929695464305274,
+      "max": 1.0,
+      "ks_distance_vs_configured_transform": 0.04454999999999998,
+      "lower_pct": 0.2,
+      "upper_pct": 1.6
+    },
+    "signal_strength_dbm": {
+      "count": 1000,
+      "mean": -70.21050438004713,
+      "std": 10.13613781613631,
+      "min": -90.0,
+      "median": -70.10808358172116,
+      "max": -40.0,
+      "ks_distance_vs_configured_transform": 0.030850000000000044,
+      "lower_pct": 2.6,
+      "upper_pct": 0.3
+    }
+  },
+  "infrastructure_summary": {
+    "cpu_utilization": {
+      "MEC": {
+        "count": 10,
+        "min": 0.4210155737412812,
+        "median": 0.6724658268118746,
+        "max": 0.7980786809770108
+      },
+      "Cloud": {
+        "count": 3,
+        "min": 0.2818607593539698,
+        "median": 0.3542213055681552,
+        "max": 0.5194918018351681
+      }
+    },
+    "success_rate": {
+      "MEC": {
+        "count": 10,
+        "min": 0.8085805812485047,
+        "median": 0.8895149649500346,
+        "max": 0.9466212561290932
+      },
+      "Cloud": {
+        "count": 3,
+        "min": 0.9623502056544081,
+        "median": 0.9761958422542238,
+        "max": 0.978535563803134
+      },
+      "Radio": {
+        "count": 5,
+        "min": 0.7003493386157383,
+        "median": 0.8114364370702427,
+        "max": 0.8934615707363911
+      }
+    },
+    "trust_level": {
+      "MEC": {
+        "count": 10,
+        "min": 0.6127317873879845,
+        "median": 0.817445841356496,
+        "max": 0.8977136420974244
+      },
+      "Cloud": {
+        "count": 3,
+        "min": 0.857432537200095,
+        "median": 0.9458813561835853,
+        "max": 0.9707826812857665
+      },
+      "Radio": {
+        "count": 5,
+        "min": 0.6523555967347011,
+        "median": 0.6775034926611679,
+        "max": 0.7776055733764818
+      },
+      "WAN": {
+        "count": 15,
+        "min": 0.7106466775769322,
+        "median": 0.7694165599664403,
+        "max": 0.8418125251749533
+      }
+    },
+    "proc_latency": {
+      "MEC": {
+        "count": 10,
+        "min": 12.338747671781283,
+        "median": 24.08821054565048,
+        "max": 47.84321272260631
+      }
+    },
+    "reliability": {
+      "Radio": {
+        "count": 5,
+        "min": 0.8308531698477171,
+        "median": 0.8914494540678475,
+        "max": 0.9468787339369626
+      }
+    },
+    "packet_loss": {
+      "Radio": {
+        "count": 5,
+        "min": 0.025188753914250683,
+        "median": 0.03239413900644895,
+        "max": 0.047090979012399385
+      }
+    },
+    "bandwidth": {
+      "Radio": {
+        "count": 5,
+        "min": 69.32818456966706,
+        "median": 126.17854625646677,
+        "max": 143.15481119243555
+      },
+      "WAN": {
+        "count": 15,
+        "min": 121.31245357753491,
+        "median": 248.6713259851265,
+        "max": 423.72674149533947
+      }
+    },
+    "packet_loss_rate": {
+      "WAN": {
+        "count": 15,
+        "min": 0.01214501309412273,
+        "median": 0.03378602792900313,
+        "max": 0.04885965749044558
+      }
+    },
+    "latency": {
+      "WAN": {
+        "count": 15,
+        "min": 33.70289873275133,
+        "median": 50.254594120126946,
+        "max": 85.69970088475787
+      }
+    }
+  },
+  "service_quality_baseline_summary": {
+    "latency": {
+      "count": 1000,
+      "mean": 59.37896850151852,
+      "std": 45.4395995428133,
+      "min": 10.03542783371939,
+      "median": 44.000502015312335,
+      "max": 200.0
+    },
+    "availability": {
+      "count": 1000,
+      "mean": 0.8128044730354372,
+      "std": 0.17322321618250805,
+      "min": 0.5,
+      "median": 0.871514119645131,
+      "max": 0.9999997644452354
+    },
+    "throughput": {
+      "count": 1000,
+      "mean": 98.23203266987443,
+      "std": 67.83825201234455,
+      "min": 10.0,
+      "median": 81.77814900415962,
+      "max": 487.40105416057133
+    }
+  },
+  "service_quality_processing": "Current S2 generation creates baseline QoS, skips malfunction-specific degradation for its zero-malfunction cohort, then clips latency to [10, 200], availability to [0.5, 1.0], and throughput to [10, 500].",
+  "source_commit": "ed56346c032c7285f15ce65e959561004b1e216a",
+  "config_sha256": {
+    "model_parameters.yaml": "17e9c265db55395ffcf7bda9f0a3e0cda56b55e59cbbe2a1223376bcc624fb98",
+    "deployment_config.yaml": "e52fb8b4d6cd7f1624ce7fb4ade6a672829fd4f9f788ff895f87c958b5b4012a",
+    "research_parameters.yaml": "10761c78e9ef61ecde6d52ae640b2b8806edb7afc3db9e981d51f2d0baf3b352"
+  },
+  "generator_source_sha256": {
+    "copula_data_generator.py": "cb2d877ab966fe867ec0ddb3088905f6efa8204b31c43f3eb82537619a7b96d1",
+    "infrastructure.py": "4390212f7bb86ec2bfc69cfba9d7a93973ee3cfec9ccf509ccefc3432b3a98d7",
+    "service_quality.py": "61720a180dcf8b288cf2b6e86c863b94d50c0b3d0b735878c3fbbdbe5df05186"
+  },
+  "scenario_source_sha256": "141ddfe512ba3aeb733fc141123cbe03f23dc9e1c33e569bd44ae636a94a40ad",
+  "diagnostic_workflow_sha256": "cbdd28dbcbf49a7616b018559ce2180a32b293fb675c152ffe330bfbfb477aba",
+  "runtime_versions": {
+    "python": "3.12.5",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.1",
+    "seaborn": "0.13.2",
+    "synthia": "1.1.0"
+  },
+  "data_sha256": {
+    "s2_device_inputs.csv": "a0d11b4d31944198ffe4cd3f249dd206fce192ee9d154f561b98292eb3e425cb",
+    "s2_infrastructure_inputs.csv": "8eb55f9b1d52c1d66730c86b0dd550689a683dfcb0607c5bd37be819686c9abf",
+    "s2_infrastructure_inputs.json": "54148db3684cd66d7b0a8c09dca5ac372ec39b17e864cf16a04aa97f61a8b1b4",
+    "s2_service_quality_baseline.csv": "3c17812599d7c19416c100725f4399878c35744a1cb6b98cff3565aa9eccbd4c",
+    "device_rank_correlation_comparison.csv": "4134a11f7157065cdaace815ca129f71e0d6588843ed88d452303a2249a8481f"
+  },
+  "figure_sha256": {
+    "device_marginal_diagnostics.png": "646875480b4b418cf1476d52755643b33c870eb5c5a20b32d7c72c5bfbe675dd",
+    "device_rank_correlation_diagnostics.png": "2f5703e4f6058675f47c9fd45b7db7ac6cc05973f1c532416635621060070f67",
+    "infrastructure_attribute_distributions.png": "0ea285a1cee14da4a91c95fe0c281fe38cf758fb1e022a5c06ffd9877ebd4ff4",
+    "infrastructure_trust_by_layer.png": "05a47d21a697360c44a574f67fcc70805e7387542ded763692d3d4405a97362b",
+    "service_quality_baseline_distributions.png": "b7fdb0ac95a73d0cd2705b558d45a66f9eb534dd14c6f33ecd0a6c31e6898567",
+    "trust_factor_pairplot.png": "3950a76d5886a2d8ea80cade70b87a8a898ccf33ebc298f588e5d733a93660b9"
+  }
+}

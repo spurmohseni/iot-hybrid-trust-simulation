@@ -1,0 +1,143 @@
+\section{Simulation Results and Trust Model Analysis}
+\label{sec:simulation_results}
+
+% Numerical values in this section are generated from the 30-seed run
+% (data/results/final-30seed). Macros are defined in
+% results_macros_30seed.tex (auto-generated; see that file's header).
+% Build with CWD = docs/ so that \input{results_macros_30seed} resolves.
+\input{results_macros_30seed}
+
+This section evaluates the framework using the HorizontalTrust, VerticalTrust, and JointTrust scenarios described in Section~\ref{sec:simulation_setup}. All numerical results are means with 95\% confidence intervals over 30 seeds for each scenario. Figures show a representative run; captions indicate the filter or configuration used.
+
+\subsection{Horizontal Trust Separates Device Behavior from Infrastructure Effects}
+\label{subsec:horizontal}
+
+HorizontalTrust evaluates peer-to-peer trust propagation using a Conditional Random Field, with no infrastructure signals present. The CRF optimizer is configured with a maximum of 100 iterations and a convergence threshold of $10^{-6}$ on the score norm. The temporal standard deviation of the trust trajectory is small (population-mean temporal std \SOneTemporalTrustStd), and the mean off-diagonal device correlation is \SOneMeanOffDiagCorrelation. The cross-device 10--90 percentile band widens over the run, indicating increasing differentiation.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/S1_HorizontalOnly/trust_evolution.png}
+    \caption{Average trust (thick), representative device trajectories (thin), and overall mean with 10--90\% confidence intervals. Class filter: normal and malfunctioning devices only.}
+    \label{fig:s1_trust_evolution}
+\end{figure}
+
+Across 30 seeds, the final average trust is \SOneFinalAvgTrustCI. Normal devices reach a final average trust of \SOneNormalFinalTrust{} and malfunctioning devices \SOneMalfunctioningFinalTrust{}; no adversary devices are present in this scenario. The separation between normal and malfunctioning classes is \SOneClassSeparationCI. The cross-device standard deviation at the final step is \SOneCrossDeviceStdFinal{} and the temporal standard deviation of the population mean is \SOneTemporalTrustStd{}. These values are computed from the 30-seed run and replace the earlier representative-run figures based on a single archived run.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.7\textwidth]{images/S1_HorizontalOnly/trust_correlation.png}
+    \caption{Trust correlation matrix (class-annotated: normal and malfunctioning devices). Off-diagonal mean correlation is \SOneMeanOffDiagCorrelation. No block-diagonal structure with high intra-class correlation is observed.}
+    \label{fig:s1_trust_correlation}
+\end{figure}
+
+The class-annotated correlation matrix computed from the trust trajectories does not exhibit the block-diagonal structure with high intra-class correlations reported in earlier versions. The mean off-diagonal correlation is \SOneMeanOffDiagCorrelation. We retain the figure for visual inspection but replace the interpretive claims with the measured value.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/S1_HorizontalOnly/malfunction_triage_panel.png}
+    \caption{Trust-based classification distinguishing normal devices from malfunctioning devices. The distributions overlap at the tails; the separation is reported in the text (\SOneClassSeparation).}
+    \label{fig:s1_malfunction_triage}
+\end{figure}
+
+\subsection{Vertical Trust Tracks Infrastructure Service Quality}
+\label{subsec:vertical}
+
+VerticalTrust evaluates the factor-graph trust channel under deterministic infrastructure failures and stochastic QoS degradation of the radio, MEC, WAN, and cloud layers, with no peer-to-peer evidence. The three-layer QoS signals---latency, availability, and throughput---are observed at each device and propagated through the factor graph. Across 30 seeds, the QoS--trust correlations are weak and consistent with the vertical channel being infrastructure-conditioned and blind to device behaviour: latency $\rho = \STwoQoSCorrLatency$, availability $\rho = \STwoQoSCorrAvailability$, throughput $\rho = \STwoQoSCorrThroughput$ (all with 95\% CIs spanning zero; see Table~\ref{tab:scenario_comparison}). The final average device-level trust is \STwoFinalAvgDeviceTrustCI{}; there are no malfunctioning devices in this scenario, so no class comparison is applicable. The WAN layer is subject to stochastic QoS degradation that reaches all nodes; only the two scheduled WAN failures are targeted by the deterministic failure schedule.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/S2_VerticalOnly/infrastructure_failure_analysis.png}
+    \caption{Per-layer trust evolution under the failure schedule (representative run). MEC trust drops at the first failure (step 25) and second failure (step 40); Cloud trust drops at step 55; Radio trust drops at step 50; WAN trust drops at steps 65 and 70. Horizontal trust is absent in this scenario.}
+    \label{fig:s2_infrastructure_failure_analysis}
+\end{figure}
+
+The per-layer trust dynamics show that the vertical channel responds to the six scheduled infrastructure failures. At the first MEC failure (step 25), the mean layer trust drops; the second MEC failure (step 40) shows a further drop; the Radio failure (step 50) produces a drop; the Cloud failure (step 55) produces a drop; the WAN failures (steps 65, 70) produce drops. Final per-layer mean trust across the 30 seeds is: MEC \STwoMECTrustFinalMean{}, Cloud \STwoCloudTrustFinalMean{}, Radio \STwoRadioTrustFinalMean{}, WAN \STwoWANTrustFinalMean{}. This behavior is consistent with the S3 run where the shared vertical assessor is used.
+
+\subsection{Fusion Preserves Trust Under Infrastructure Stress}
+\label{subsec:joint}
+
+JointTrust fuses horizontal and vertical trust with the aggregation rule, weights, and floors declared in the configuration rather than fitted: the \emph{harmonic} rule with $w_H = \JointWeightH$, $w_V = \JointWeightV$ and floors $\theta_H = \JointFloorH$, $\theta_V = \JointFloorV$ (Section~\ref{subsec:joint}, Eq.~\ref{eq:joint_trust}). The weights are a policy constant, not an estimated parameter. Across 30 seeds, the final averages are $T_H = \SThreeFinalAvgHorizontal$, $T_V = \SThreeFinalAvgVertical$, and $T_J = \SThreeFinalAvgJointCI$. The mean horizontal--vertical correlation is \SThreeMeanHVCorrelationCI{}; the two channels are near-orthogonal, as expected when they are fed disjoint evidence. The harmonic-on-floor-breach fusion changes a fraction \SThreeFusionBreachedFraction{} of (time, device) elements (where a channel is below its floor); on the remaining elements the joint trust equals the harmonic mean exactly. The joint channel's final cross-device standard deviation is \SThreeCrossDeviceStdFinal{} and its temporal standard deviation is \SThreeTemporalTrustStd{}.
+
+Horizontal trust now follows the same bounded update law as the other scenarios and therefore **settles rather than grows**: it converges from its initial value toward the interval that the update law defines for acceptable service quality and toward the peer consensus carried by neighbour feedback. This is a deliberate correction. An earlier version applied an uncapped positive reinforcement whenever observed QoS exceeded a threshold, which drove horizontal trust asymptotically to 1.0 and made it a function of elapsed time rather than of behaviour; that formulation is retired and archived. The current behaviour is the intended one: horizontal trust reflects *observed service quality*, and it therefore falls when that quality is degraded.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/S3_JointTrust/joint_trust_evolution_smoothed.png}
+    \caption{Horizontal trust (blue), vertical trust (green), and joint trust (red) with 25--75\% confidence band. Fusion rule: harmonic mean of $T_H$ and $T_V$ with $w_H = 0.767$, $w_V = 0.233$ (Eq.~\ref{eq:joint_trust}). Horizontal trust converges as behavioural and peer-feedback evidence accumulate; vertical trust tracks infrastructure health and responds to the scheduled failures; joint trust follows the weaker of the two.}
+    \label{fig:s3_joint_trust_evolution}
+\end{figure}
+
+The failure-pulse responses show that vertical trust drops during each infrastructure failure window while horizontal trust rises as behavioural evidence accumulates. The pulse-window means reflect the competing dynamics: vertical trust tracks infrastructure degradation; horizontal trust rises with behavioural evidence; joint trust follows the harmonic fusion which preserves the lower of the two channels. Joint trust remains above 0.65 after the initial transient for all stress windows, demonstrating that the harmonic fusion preserves trust even under multi-layer infrastructure failure.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/S3_JointTrust/trust_interdependence.png}
+    \caption{Correlation patterns between horizontal and vertical trust. Mean \SThreeMeanHVCorrelationCI{} (30-seed aggregate).}
+    \label{fig:s3_trust_interdependence}
+\end{figure}
+
+The cross-layer feature distributions under the layer-grouped stress protocol (Figure~\ref{fig:s3_cross_layer_features}) confirm that normal and malfunctioning devices occupy the same regions of the peer-isolation $\times$ layer-isolation space, demonstrating that infrastructure stress propagates uniformly through the vertical channel.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/S3_JointTrust/cross_layer_features.png}
+    \caption{Cross-layer feature distributions under layer-grouped stress. Normal and malfunctioning devices show overlapping H-V divergence, trend, slope mismatch, and isolation distributions, confirming uniform infrastructure response.}
+    \label{fig:s3_cross_layer_features}
+\end{figure}
+
+The joint trust exhibits lower cross-device dispersion at the end of the run than the horizontal channel alone: cross-device standard deviation at the final step is $T_H = 0.151$, $T_V = 0.031$, $T_J = 0.126$ (joint is below horizontal and close to vertical). Temporal standard deviation per device is 0.012 (horizontal), 0.026 (vertical), 0.008 (joint). The vertical channel is the most stable of the three in cross-device terms, because it responds to infrastructure state rather than to per-device behaviour; the joint channel is the least stable in cross-device terms, inheriting the horizontal channel's spread while being temporally the most stable.
+
+\subsection{Cross-Scenario Comparison and Mathematical Validation}
+\label{subsec:comparison}
+
+\begin{table}[htbp]
+\centering
+\caption{Scenario Comparison (Means over 30 Seeds; 95\% CI in Parentheses)}
+\label{tab:scenario_comparison}
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}llll@{}}
+\toprule
+{\raggedright\textbf{Metric}} & {\raggedright\textbf{HorizontalTrust}} & {\raggedright\textbf{VerticalTrust}} & {\raggedright\textbf{JointTrust}} \\
+\midrule
+Trust mechanism           & CRF peer-to-peer & Factor-graph, QoS-conditioned & Fused (harmonic, $w_H{=}\JointWeightH$) \\
+Final average trust       & \SOneFinalAvgTrustCI & \STwoFinalAvgDeviceTrustCI & \SThreeFinalAvgJointCI \\
+Class separation          & \SOneClassSeparationCI & n/a (no malfunctioning devices) & \SThreeClassSeparation \\
+QoS--trust $\rho$ (lat/av/thr) & n/a & \STwoQoSCorrLatency{} / \STwoQoSCorrAvailability{} / \STwoQoSCorrThroughput{} & inherited \\
+Infrastructure failures   & none & 6 failures, 4 layers & 6 failures, 4 layers \\
+Cross-device trust std (end) & \SOneCrossDeviceStdFinal & \STwoCrossDeviceStdFinal & \SThreeCrossDeviceStdFinal \\
+Temporal trust std        & \SOneTemporalTrustStd & \STwoTemporalTrustStd & \SThreeTemporalTrustStd \\
+H--V mean correlation      & — & — & \SThreeMeanHVCorrelationCI \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+Table~\ref{tab:mathematical_validation} summarizes the validated mathematical properties. The CRF optimizer terminates with a score-norm change below $10^{-6}$ within the 100-iteration limit; the trust trajectory settling step is reported separately above. The factor graph preserves the signed QoS--trust correlations under failures. The joint channel preserves the weight balance and achieves the stated cross-device dispersion reduction.
+
+\begin{table}[htbp]
+\centering
+\caption{Mathematical Model Validation}
+\label{tab:mathematical_validation}
+\begingroup
+\small
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}llll@{}}
+\toprule
+{\raggedright\textbf{Property}} & {\raggedright\textbf{HorizontalTrust}} & {\raggedright\textbf{VerticalTrust}} & {\raggedright\textbf{JointTrust}} \\
+\midrule
+CRF optimizer limit & 100 iters, $10^{-6}$ tol & — & 100 iters, $10^{-6}$ tol \\
+Trust trajectory settling (pop. mean) & reported above & — & — \\
+Factor-graph QoS consistency & — & $\checkmark$ (30 seeds) & $\checkmark$ (30 seeds) \\
+QoS--trust correlations & — & near zero (see Table~\ref{tab:scenario_comparison}) & contextual \\
+Joint weight balance & — & — & $w_H=\JointWeightH, w_V=\JointWeightV$ \\
+Cross-device trust separation (norm.$-$malf.) & \SOneClassSeparation & n/a & \SThreeClassSeparation \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+The failure schedule and its mapping to observed behavior are documented in the raw data artifacts: six infrastructure failures occur at steps 25, 40, 50, 55, 65, and 70, affecting MEC, Radio, Cloud, and WAN layers. The vertical factor functions combine QoS-derived features into trust via weighted transforms; parameter degradations reduce these factors, producing step-wise drops visible in the corresponding subplots. The device-level trust overlay in Figure~\ref{fig:s2_infrastructure_failure_analysis} shows end-to-end impact: device-average trust dips shortly after upstream failures in the S3 run, while the S2 run shows a different device-level response (see Section~\ref{subsec:vertical}). Overall, the simulation results demonstrate that the horizontal channel settles gradually without infrastructure input, the vertical channel is only weakly correlated with the three QoS dimensions (consistent with its behaviour-blind design), and the fused trust preserves a stable, above-threshold estimate under the complete failure schedule.

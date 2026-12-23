@@ -1,0 +1,55 @@
+\section{Appendix}
+\label{sec:appendix}
+
+\subsection{Synthetic Data Generation Validation}
+\label{subsec:appendix_data_validation}
+
+As discussed in Section~\ref{sec:simulation_setup}, the synthetic data generation method employs copula-based synthesis to create representative trust scenarios. This appendix provides detailed validation of the synthetic data characteristics, including pairwise relationships between trust variables.
+
+\subsubsection{Input-Generation Diagnostics}
+
+The following diagnostics use the existing Manuscript~\#3 S2 input-generation call path: copula-generated device attributes, the S2 infrastructure generator, and the scenario's final baseline service-quality inputs after clipping. S2 has no malfunctioning-device cohort in the current configuration; these plots contain no behavioral labels and do not demonstrate behavioral class separation. The plotted input sample is a retrospective reconstruction from the current Manuscript~\#3 code and configuration, not a raw dataset preserved with the archived runs.
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.7\textheight,keepaspectratio]{images/simulation/input_diagnostics/trust_factor_pairplot.png}
+    \caption{Pairwise distributions of the four device attributes emitted by the existing copula generator. Each point is a generated device; no behavioral class or ground-truth label is encoded.}
+    \label{fig:device_input_pairplot}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.7\textheight,keepaspectratio]{images/simulation/input_diagnostics/device_marginal_diagnostics.png}
+    \caption{Generated device-feature marginals compared with the configured generator transforms. The reported KS distance is a descriptive two-sample statistic against a finite reference sample; boundary mass makes the configured clipping visible and should not be read as a test against unclipped theoretical distributions.}
+    \label{fig:device_input_marginals}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.65\textheight,keepaspectratio]{images/simulation/input_diagnostics/device_rank_correlation_diagnostics.png}
+    \caption{Implied Gaussian-copula Spearman targets and observed sample rank correlations. The generator's hard-coded latent Gaussian matrix is transformed to the rank-correlation scale before comparison; the separate scalar configuration value is not the active pairwise target.}
+    \label{fig:device_input_rank_correlations}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.7\textheight,keepaspectratio]{images/simulation/input_diagnostics/infrastructure_trust_by_layer.png}
+    \caption{Generated component trust by infrastructure layer from the S2 infrastructure generator. This is an input distribution diagnostic, not a failure-response or propagation result.}
+    \label{fig:infrastructure_input_trust}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.8\textheight,keepaspectratio]{images/simulation/input_diagnostics/infrastructure_attribute_distributions.png}
+    \caption{Native-unit distributions of numeric attributes emitted by the S2 infrastructure generator. The generator uses independent uniform draws; this plot does not imply infrastructure copula synthesis.}
+    \label{fig:infrastructure_input_attributes}
+\end{figure}
+
+\begin{figure}[!htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.55\textheight,keepaspectratio]{images/simulation/input_diagnostics/service_quality_baseline_distributions.png}
+    \caption{Current S2 baseline service-quality inputs after the scenario's clipping bounds, compared with quantile-reference curves from the unclipped base distributions. These per-device QoS values are separate from the copula-generated device attributes and are not evidence of an infrastructure path or failure.}
+    \label{fig:service_quality_baseline}
+\end{figure}
+
+These figures validate the observable outputs of the existing generators for the stated reconstructed sample. They do not establish that the archived runs used byte-identical inputs, since those raw per-seed input files and contemporaneous configuration snapshots were not archived. The generated manifest records the seed, configuration and source hashes, runtime versions, and output hashes for this diagnostic sample.

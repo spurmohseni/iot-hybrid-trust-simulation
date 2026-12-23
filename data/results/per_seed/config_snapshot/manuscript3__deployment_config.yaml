@@ -1,0 +1,78 @@
+# Tier 1: Deployment Parameters (user-facing)
+#
+# This file replaces the JSON-based deployment_config.json as the primary
+# source of operational parameters. It is intentionally compact and focuses
+# on the 8 main knobs described in Parameter_Management_Guide_04_08_08.md.
+#
+# Notes:
+# - These parameters are safe for system administrators to change.
+# - Scenario-specific overrides for S1–S4 live under `scenario_overrides`.
+# - Tier 2 (research) and Tier 3 (fixed model) parameters are defined elsewhere.
+
+version: "1.0"
+
+profile: "balanced"  # Default deployment profile
+
+parameters:
+  # Overall detection sensitivity (main operational knob)
+  detection_sensitivity: 0.8966485931793955
+
+  # Base attack intensity in the deployed environment
+  attack_intensity: 0.020830947568759466
+
+  # Minimum acceptable trust to keep a device in good standing
+  trust_threshold: 0.5394858792977894
+
+  # Desired long‑run detection rate (fraction of devices flagged)
+  target_detection_rate: 0.2276924339776531
+
+  # Horizontal vs vertical trust weighting (alpha)
+  horizontal_weight: 0.7916005032065057
+  vertical_weight: 0.3
+
+  # Percentage of devices assumed to be adversarial
+  adversary_ratio: 0.15
+
+  # How quickly trust can recover after negative evidence
+  trust_recovery_rate: 0.02
+
+scenario_overrides:
+  # Scenario S1: Horizontal‑only trust
+  S1:
+    target_detection_rate: 0.05425882194534458
+    trust_threshold: 0.5894119622663063
+    attack_intensity: 0.006564626589859145
+    detection_sensitivity: 0.5056094981773627
+    horizontal_weight: 0.7991293871854688
+
+  # Scenario S3: Joint trust (horizontal + vertical)
+  S3:
+    attack_intensity: 0.02093085973720466
+    # Optimal alpha (from alpha tuning): 76.67% horizontal, 23.33% vertical
+    horizontal_weight: 0.7667
+    vertical_weight: 0.2333
+    target_detection_rate: 0.09585869746654097
+    detection_sensitivity: 0.8118764001091079
+    trust_threshold: 0.4790550473839461
+
+  # Scenario S4: Adversarial joint trust
+  S4:
+    trust_threshold: 0.5394858792977894
+    target_detection_rate: 0.2276924339776531
+    attack_intensity: 0.020830947568759466
+    detection_sensitivity: 0.8966485931793955
+    # Optimal alpha (from alpha tuning): 36.67% horizontal, 63.33% vertical
+    horizontal_weight: 0.3667
+    vertical_weight: 0.6333
+
+metadata:
+  last_updated: "2025-11-26"
+  description: "Tier 1: User-facing deployment parameters"
+  notes: "These parameters can be tuned by system administrators without modifying code."
+  alpha_optimization:
+    date: "2025-11-26"
+    s3_optimal_alpha: 0.7667
+    s4_optimal_alpha: 0.3667
+    source: "results/optimization/alpha_tuning_s3.json and alpha_tuning_s4.json"
+
+

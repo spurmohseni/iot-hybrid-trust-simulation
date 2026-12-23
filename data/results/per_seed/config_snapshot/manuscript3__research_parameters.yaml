@@ -1,0 +1,713 @@
+﻿# Tier 2: Research / Experimentation Parameters
+#
+# This YAML file collects the main research-facing knobs that were
+# previously hardcoded in config.py. Moving them here allows automated
+# optimization (Bayesian/grid/random) to modify parameters without
+# editing Python code, in line with Parameter_Management_Guide_04_08_08.md.
+#
+# Tier 3 fixed, mathematically-derived parameters (e.g., copula config)
+# remain in config.py and are not meant to be tuned here.
+
+################################################################################
+# Detection Algorithm (S1–S4)
+################################################################################
+
+detection_algorithm:
+  # Detection threshold calibration
+  # This is overridden by Tier 1 `target_detection_rate` when not set.
+  target_detection_rate: 0.05
+  calibrate_thresholds: true  # Enable Youden's J / calibration when labels exist
+
+  # Feature toggles (enable/disable specific enhancements without code changes)
+  feature_toggles:
+    two_stage_detection_enabled: true    # Re-enable full two-stage victim handling
+    simple_threshold_enabled: false      # Return to adaptive thresholding (simple off)
+    simple_threshold_percentile: 75.0    # Retained for optional simple mode (unused when disabled)
+    simple_threshold_clip_sigma_low: 0.5   # Min std multiplier above mean
+    simple_threshold_clip_sigma_high: 3.0  # Max std multiplier above mean
+
+  # Sigmoid normalization / score shaping
+  trust_deviation:
+    sigma_multiplier: 1.8      # Relaxed sigma to avoid unrealistically high AUC
+    sigma_width_factor: 1.8
+  variance_anomaly:
+    sigma_multiplier: 1.6
+    sigma_width_factor: 1.8
+  trust_trend:
+    percentile: 10             # 10th percentile (less aggressive than 5th)
+    sigma_width_factor: 1.8
+  peer_isolation:
+    sigma_multiplier: 2.0
+    sigma_width_factor: 1.5
+
+  # Base detection weights (used when no scenario override applies)
+  detection_weights:
+    trust_deviation: 0.23
+    variance_anomaly: 0.27
+    trust_trend: 0.38
+    peer_isolation: 0.12
+    hv_divergence_level: 0.0
+    hv_divergence_trend: 0.0
+    hv_slope_mismatch: 0.0
+    hv_correlation_gap: 0.0
+    layer_weighted_isolation: 0.0
+
+  # Scenario-specific detection weights (S3 joint-trust, S4 adversarial)
+  scenario_overrides:
+    S3:
+      detection_weights:
+        trust_deviation: 0.12
+        variance_anomaly: 0.12
+        trust_trend: 0.15
+        peer_isolation: 0.08
+        hv_divergence_level: 0.18
+        hv_divergence_trend: 0.08
+        hv_slope_mismatch: 0.08
+        hv_correlation_gap: 0.09
+        layer_weighted_isolation: 0.10
+
+    S4:
+      detection_weights:
+        # EXPERIMENT: Enabling cross-layer features for S4 (2025-12-23)
+        # Previous: trust_deviation=0.40 dominated, cross-layer=0.0
+        # Goal: Test if H-V divergence analysis improves adversary detection
+        # Keeping trust_deviation as dominant to avoid "counteracting" issue
+        trust_deviation: 0.30      # Reduced from 0.40, still dominant
+        variance_anomaly: 0.18     # Reduced from 0.25
+        trust_trend: 0.15          # Reduced from 0.20
+        peer_isolation: 0.10       # Reduced from 0.15
+        # CROSS-LAYER FEATURES (ENABLED for experiment)
+        hv_divergence_level: 0.10  # ENABLED: H-V trust divergence magnitude
+        hv_divergence_trend: 0.05  # ENABLED: H-V divergence trend over time
+        hv_slope_mismatch: 0.0     # Keep disabled (less critical)
+        hv_correlation_gap: 0.0    # Keep disabled (less critical)
+        layer_weighted_isolation: 0.07  # ENABLED: Isolation weighted by vertical trust
+        # Supplementary precision-focused criteria for S4
+        coordination: 0.025
+        variance_signature: 0.025
+      # Threshold bounds (configurable for optimization)
+      # IMPROVED: Increased from 80.0-88.0% to 83.0-90.0% to improve precision (reduce false positives)
+      # Current results: Precision 0.787, Recall 1.000 - improving precision while maintaining high recall
+      threshold_bounds:
+        min_percentile: 83.0  # Minimum threshold percentile (IMPROVED: increased from 80.0% to reduce false positives)
+        max_percentile: 90.0  # Maximum threshold percentile (IMPROVED: increased from 88.0% to reduce false positives)
+        # Note: Optimizer can patch these values during optimization
+      # Graph-based detection (Enhancement 7)
+      graph_based_enabled: true  # Enable graph-based attack propagation analysis
+      graph_source_weight: 0.75  # Weight for source scores vs propagation scores (β)
+      graph_trust_weight: 0.65    # Weight for trust-based vs graph-based scores (α)
+      # Attack-aware feature weights (increased to help distinguish victims from adversaries)
+      attack_aware_weights:
+        attack_victim: 0.15       # Increased from 0.10 - identify attack victims
+        temporal_correlation: 0.12 # Increased from 0.08 - correlate trust drops with attacks
+        source_attribution: 0.18   # Increased from 0.12 - identify attack sources
+        behavioral_intent: 0.15    # Increased from 0.10 - distinguish malicious vs collateral
+      # Two-stage detection thresholds (configurable)
+      # IMPROVED: Tightened thresholds to better distinguish victims from attackers (reduce false positives)
+      two_stage_detection:
+        enabled: true  # Scenario default; can be overridden by feature_toggles/env
+        victim_percentile: 88      # Top 12% for attack_victim feature (IMPROVED: increased from 85 to reduce false victim identification)
+        temporal_percentile: 83    # Top 17% for temporal_correlation feature (IMPROVED: increased from 80 to reduce false victim identification)
+        attribution_percentile: 10 # Bottom 10% for source_attribution feature (unchanged)
+        victim_reduction_factor: 0.1  # CRITICAL FIX: Reduce victim scores to 10% instead of zeroing (prevents adversary score zeroing)
+
+################################################################################
+# Global Attack Period (when adversarial activity is enabled in a run)
+################################################################################
+
+attack_period:
+  start_percentage: 0.20   # Attacks begin after 20% of the simulation
+  end_percentage: 0.80     # Attacks end after 80% of the simulation
+
+################################################################################
+# Sophisticated Attack Behaviour (S3/S4)
+################################################################################
+
+sophisticated_attack:
+  # These are Tier 2 knobs; Tier 1 attack_intensity still modulates the base.
+  base_attack_intensity: 0.015     # Minimum 0.015 for S3/S4 realism
+  attack_probability: 0.04         # 4% per timestep (increased for better separability)
+  mimicry_rate: 0.005              # Lower mimicry to keep adversaries more detectable
+
+  # Legacy fields for backward compatibility
+  attack_intensity: 0.015
+
+  # Trust update response to sophisticated attacks
+  trust_update_magnitude: 0.02
+  positive_reinforcement: 0.01
+  decay_rate: 0.002
+  clustering_effect: 0.4
+
+  # Attack types
+  adaptive_sybil:
+    adaptation_rate: 0.1
+    identity_switch_interval: 8
+    trust_boost_amount: 0.15
+    boost_variation: [1.0, 1.5]
+  contextual_bad_mouthing:
+    target_selection_strategy: "high_centrality"
+    attack_timing_strategy: "opportunistic"
+    false_rating_intensity: 0.3
+    centrality_threshold: 0.7
+    attack_opportunity_probability: 0.3
+  stochastic_on_off:
+    phase_transition_probability: 0.1
+    base_cycle_length: 20
+    good_behavior_boost: 0.05
+    bad_behavior_penalty: 0.03
+    network_stress_factor: 0.1
+  reputation_hijacking:
+    hijacking_success_rate: 0.3
+    identity_steal_probability: 0.1
+    reputation_transfer_factor: 0.2
+    target_trust_threshold: 0.7
+
+################################################################################
+# Trust Initialization (S3/S4)
+################################################################################
+
+trust_initialization:
+  # Normal device trust
+  normal_trust:
+    distribution: "beta"
+    alpha: 2.0
+    beta: 1.0
+    scale_factor: 0.4
+    offset: 0.2
+    range: [0.2, 0.6]  # Significant overlap with adversaries
+    description: "Normal devices: Beta(2,1) * 0.4 + 0.2 → [0.2, 0.6]"
+
+  # Adversary baseline trust
+  adversary_trust:
+    distribution: "beta"
+    alpha: 1.5
+    beta: 2.0
+    scale_factor: 0.5
+    offset: 0.15
+    range: [0.15, 0.65]
+    description: "Adversaries: Beta(1.5,2) * 0.5 + 0.15 → [0.15, 0.65]"
+
+  # Global convergence behaviour (used by trust evolution)
+  convergence:
+    normal_target_range: [0.5, 0.7]
+    convergence_factor: 0.003
+    adversary_decline_range: [0.001, 0.003]
+    adversary_decline_threshold: 0.3
+
+################################################################################
+# Real-time Defense (manipulation & collusion detection)
+################################################################################
+
+real_time_defense:
+  rt_spike_detection:
+    enabled: true
+    # ENH-3.6: Make thresholds configurable (was hardcoded)
+    spike_threshold: 0.06        # Smaller spikes are already suspicious (configurable)
+    max_increase_per_step: 0.015 # Cap per-step trust increase (configurable)
+    # Validation: Ensure threshold is reasonable
+    min_threshold: 0.01
+    max_threshold: 0.20
+  collusion_detection:
+    enabled: true
+    collusion_window: 5
+    # ENH-3.6: Make thresholds configurable (was hardcoded)
+    collusion_corr_threshold: 0.85  # Configurable correlation threshold
+    collusion_penalty: 0.10  # Configurable penalty
+    # Validation: Ensure threshold is reasonable
+    min_corr_threshold: 0.5
+    max_corr_threshold: 0.95
+  defense_thresholds:
+    variance_threshold: 0.2
+    isolation_threshold: 0.1
+    minimum_trust: 0.1
+    connectivity_threshold: 0.5
+
+################################################################################
+# Malfunctioning Devices (non-strategic QoS failures)
+################################################################################
+
+malfunctioning_devices:
+  malfunctioning_ratio: 0.10  # 10% of devices are malfunctioning (non-malicious)
+
+  malfunction_modes:
+    dropout:
+      probability: 0.3
+      severity_range: [0.1, 0.4]
+      recovery_probability: 0.1
+    noisy_latency:
+      probability: 0.4
+      latency_increase_range: [50, 200]
+      variance_increase: 2.0
+    throughput_sag:
+      probability: 0.3
+      throughput_degradation_range: [0.2, 0.6]
+      burstiness: 0.5
+
+  resource_capacity_coupling:
+    enabled: true
+    overload_threshold: 0.8
+    coupling_strength: 0.5
+    base_malfunction_probability: 0.05
+
+  device_capacity:
+    cpu_utilization_range: [0.3, 0.9]
+    memory_utilization_range: [0.2, 0.8]
+    energy_level_range: [0.4, 1.0]
+    thermal_state_range: [0.3, 0.8]
+
+  detection_features:
+    coordination_weight: 0.0
+    variance_threshold: 0.05
+    targeting_penalty: 0.0
+    identity_switch_penalty: 1000000.0
+
+  scenario_overrides:
+    S1:
+      malfunctioning_ratio: 0.10
+      adversary_ratio: 0.0
+      qos_impact: "interaction_quality"
+      # ENH-3.3: Ensure malfunctioning devices are generated
+      ensure_malfunctioning_generation: true
+    S2:
+      malfunctioning_ratio: 0.0
+      qos_impact: "service_quality"
+      ensure_malfunctioning_generation: false
+    S3:
+      malfunctioning_ratio: 0.10
+      qos_impact: "both"
+      # ENH-3.3: Ensure malfunctioning devices are generated
+      ensure_malfunctioning_generation: true
+    S4:
+      malfunctioning_ratio: 0.08
+      qos_impact: "both"
+      enable_malfunction_filter: true
+      # ENH-3.3: Ensure malfunctioning devices are generated
+      ensure_malfunctioning_generation: true
+
+################################################################################
+# Scenario-specific behavioural configs (S3 joint trust, S4 adversarial)
+################################################################################
+
+adversarial_scenario:
+  attack_patterns:
+    sybil:
+      num_identities_range: [2, 5]
+      identity_switch_interval_range: [3, 8]
+      trust_reduction_factor: 0.9
+    bad_mouthing:
+      activation_probability: 0.4
+      false_rating_intensity_range: [0.7, 1.0]
+      trust_reduction_factor: 0.1
+    collusion:
+      max_partners: 3
+      coordination_strength_range: [0.6, 0.9]
+      trust_boost_factor: 0.05
+    on_off:
+      good_behavior_duration_range: [3, 7]
+      bad_behavior_duration_range: [2, 5]
+      behavior_switch_probability: 0.3
+      good_phase_boost: 1.05
+      bad_phase_penalty: 0.85
+    selective:
+      target_criteria: "high_trust"
+      target_threshold: 0.7
+      attack_probability_range: [0.4, 0.8]
+      trust_reduction_factor: 0.9
+
+  trust_evolution:
+    initial_trust_range: [0.5, 0.8]
+    interaction_variation_std: 0.02
+    interaction_factor_range: [0.9, 1.1]
+    recovery_rate: 0.02
+    recovery_threshold: 0.5
+    # Trust update parameters (from adversarial.py)
+    trust_update_magnitude: 0.01
+    interaction_frequency: 0.3
+    
+    # QoS-based trust convergence parameters
+    qos_convergence:
+      # Normal device convergence (good QoS)
+      normal_qos_threshold: 0.70
+      normal_target_range: [0.6, 0.8]
+      normal_target_center: 0.7
+      normal_convergence_factor: 0.150
+      normal_above_target_factor: 0.003
+      normal_within_range_factor: 0.015
+      normal_within_range_tolerance: 0.05
+      
+      # Moderate QoS convergence
+      moderate_qos_threshold: 0.65
+      moderate_target: 0.6
+      moderate_convergence_factor: 0.080
+      
+      # Fair QoS convergence
+      fair_qos_threshold: 0.60
+      fair_target: 0.55
+      fair_convergence_factor: 0.015
+      
+      # Adversary capping (poor QoS)
+      adversary_qos_threshold: 0.65
+      adversary_max_trust: 0.4
+      adversary_qos_multiplier: 1.2
+      adversary_convergence_factor: 0.020
+      adversary_continuous_degradation_threshold: 0.3
+      adversary_continuous_degradation_factor: 0.015
+    
+    # QoS-based trust boost parameters (for good behavior)
+    qos_boost:
+      excellent_qos_threshold: 0.75
+      excellent_target: 0.8
+      excellent_probability: 0.90
+      excellent_boost_factor: 0.030
+      
+      good_qos_threshold: 0.70
+      good_target: 0.7
+      good_probability: 0.80
+      good_boost_factor: 0.025
+      
+      fair_qos_threshold: 0.65
+      fair_target: 0.65
+      fair_probability: 0.70
+      fair_boost_factor: 0.020
+      
+      moderate_fair_target: 0.6
+      moderate_fair_probability: 0.5
+      moderate_fair_boost_factor: 0.012
+      
+      legacy_fallback_probability: 0.3
+      legacy_fallback_boost_factor: 0.005
+    
+    # QoS-based trust degradation parameters (for poor behavior)
+    qos_degradation:
+      very_poor_qos_threshold: 0.50
+      very_poor_probability: 0.4
+      very_poor_degradation_range: [0.003, 0.008]
+      
+      poor_qos_threshold: 0.65
+      poor_probability: 0.3
+      poor_degradation_range: [0.002, 0.005]
+    
+    # Trust recovery multipliers based on QoS
+    recovery_multipliers:
+      malfunctioning_behavior: 0.5
+      poor_qos_threshold: 0.65
+      poor_qos_multiplier: 0.5
+      normal_recovery_multiplier: 1.0
+    
+    # Interaction factor adjustments based on QoS
+    interaction_factor_adjustments:
+      poor_qos_threshold: 0.60
+      poor_qos_factor: 0.75
+      moderate_qos_threshold: 0.65
+      moderate_qos_factor: 0.85
+      excellent_qos_threshold: 0.75
+      excellent_qos_factor: 1.10
+      good_qos_threshold: 0.70
+      good_qos_factor: 1.05
+
+  # Attack-induced QoS degradation parameters
+  attack_qos_degradation:
+    # Adversary QoS degradation during attacks
+    adversary_degradation_probability: 0.35
+    latency_attack:
+      probability: 0.4
+      increase_range: [10, 30]
+      max_latency: 200
+    availability_attack:
+      probability: 0.3
+      degradation_range: [0.92, 0.98]
+      min_availability: 0.5
+    throughput_attack:
+      probability: 0.3
+      degradation_range: [0.85, 0.95]
+      min_throughput: 30
+    
+    # Malfunctioning device QoS perturbations
+    malfunction_perturbation_probability: 0.3
+    malfunction_availability:
+      probability: 0.33
+      degradation_range: [0.9, 1.0]
+      min_availability: 0.3
+    malfunction_latency:
+      probability: 0.33
+      increase_range: [10, 50]
+      max_latency: 300
+    malfunction_throughput:
+      probability: 0.34
+      degradation_range: [0.85, 1.0]
+      min_throughput: 20
+
+  collaborative_filtering:
+    restoration_factor: 1.02
+
+################################################################################
+# Evaluation Conditions (ENH-3.2: Evaluation condition parameters)
+################################################################################
+
+evaluation_conditions:
+  # Expected outcomes for each scenario
+  scenario_expectations:
+    S1:
+      scenario_type: "malfunction_only"
+      expected_outcomes:
+        - "Normal devices: Trust converges to high values (0.6-0.8)"
+        - "Malfunctioning devices: Trust shows erratic behavior"
+        - "No adversaries present (malfunction-only scenario)"
+      evaluation_metrics:
+        trust_separation: "Normal vs malfunctioning trust separation > 0.2"
+        malfunction_detection_rate: "> 0.8"
+        trust_convergence: "Normal devices converge within 50 time steps"
+    
+    S2:
+      scenario_type: "infrastructure_only"
+      expected_outcomes:
+        - "Infrastructure failures cause trust degradation"
+        - "All IoT devices are normal; device malfunction injection is disabled"
+        - "Failed components show low trust"
+      evaluation_metrics:
+        failure_detection: "Failed components detected with trust < 0.3"
+        normal_device_stability: "Normal device trust remains > 0.5"
+        qos_trust_correlation: "Positive correlation > 0.3"
+    
+    S3:
+      scenario_type: "combined_device_and_infrastructure_failures"
+      expected_outcomes:
+        - "Behavioral observations include device malfunction degradation"
+        - "Infrastructure failures are applied through component states"
+        - "JointTrust combines horizontal and vertical trust using configured weights"
+        - "Normal devices show high joint trust"
+        - "Malfunctioning devices show erratic joint trust"
+      evaluation_metrics:
+        joint_trust_separation: "Normal vs malfunctioning separation > 0.2"
+        trust_interdependence: "H/V correlation > 0.3"
+        cross_layer_features: "Clear separation in cross-layer features"
+    
+    S4:
+      scenario_type: "adversarial"
+      expected_outcomes:
+        - "Adversaries detected with high precision (> 0.8) and recall (> 0.9)"
+        - "Normal devices maintain trust despite attacks"
+        - "Real-time defense mechanisms detect spikes and collusion"
+      evaluation_metrics:
+        detection_precision: "> 0.8"
+        detection_recall: "> 0.9"
+        trust_separation: "Normal vs adversary trust separation > 0.3"
+        real_time_detection: "Spike/collusion detection rate > 0.7"
+  
+  # Target metric values for validation
+  target_metrics:
+    precision: 0.8
+    recall: 0.9
+    f1_score: 0.85
+    auc_roc: 0.9
+    auc_pr: 0.85
+    trust_separation: 0.3
+  
+  # Statistical significance requirements
+  statistical_requirements:
+    min_seeds: 20  # Minimum seeds for statistical robustness
+    confidence_level: 0.95
+    significance_threshold: 0.05
+
+################################################################################
+# Device Type Generation Parameters (ENH-3.3: Ensure proper device type generation)
+################################################################################
+
+device_type_generation:
+  # Default ratios (can be overridden per scenario)
+  default_ratios:
+    normal_ratio: 0.85  # 85% normal devices
+    adversary_ratio: 0.15  # 15% adversaries (S4 only)
+    malfunctioning_ratio: 0.10  # 10% malfunctioning devices
+  
+  # Scenario-specific device type requirements
+  scenario_requirements:
+    S1:
+      required_types: ["normal", "malfunctioning"]
+      optional_types: []
+      min_malfunctioning: 1  # At least 1 malfunctioning device for evaluation
+      adversary_ratio: 0.0  # No adversaries in S1
+    
+    S2:
+      required_types: ["normal"]
+      optional_types: []
+      min_malfunctioning: 0
+      adversary_ratio: 0.0  # No adversaries in S2
+    
+    S3:
+      required_types: ["normal", "malfunctioning"]
+      optional_types: ["adversary"]  # Optional for testing, but malfunction-only by default
+      min_malfunctioning: 1
+      adversary_ratio: 0.0  # Default: no adversaries (malfunction-only)
+    
+    S4:
+      required_types: ["normal", "malfunctioning", "adversary"]
+      optional_types: []
+      min_malfunctioning: 1
+      min_adversaries: 1  # At least 1 adversary for evaluation
+      adversary_ratio: 0.15  # 15% adversaries
+  
+  # Validation: Prevent ratio overrides that break evaluation
+  validation:
+    prevent_zero_malfunctioning: false  # S2 is infrastructure-only in Manuscript #3
+    prevent_zero_adversaries_s4: true  # Prevent adversary_ratio = 0 in S4
+    warn_on_override: true  # Warn when ratios are overridden
+
+joint_trust_scenario:
+  malfunction_only: true
+
+  initialization_policy:
+    devices: "copula_prior"          # 'copula_prior', 'uniform', 'differential', or 'unbiased_random'
+    infrastructure: "differential"
+    uniform_value: 0.50
+    initial_trust_range: [0.4, 0.6]
+    description: >
+      Controls whether devices start with uniform, differential, or unbiased
+      random trust initialization.
+
+  trust_init:
+    normal_trust_range: [0.50, 0.85]
+    adversary_trust_range: [0.20, 0.55]
+    vertical_trust_range: [0.5, 0.9]
+    adversary_capability_range: [0.1, 0.6]
+
+  trust_evolution:
+    trust_update_magnitude: 0.15
+    interaction_frequency: 0.3
+    positive_reinforcement: 0.02
+    decay_rate: 0.001
+    clustering_effect: 0.4
+    activity_rate: 0.7
+    normal_reinforcement_probability: 0.9
+    poisoning_bias: -0.01
+    trust_update_magnitude_factor: 0.1
+
+  adversary_clusters:
+    base_transition_prob_good: 0.03
+    base_transition_prob_bad: 0.06
+    jitter_range: [-0.02, 0.02]
+    max_transition_prob: 0.5
+    min_transition_prob: 0.01
+    time_influence_factor: 0.005
+
+  service_quality_weights:
+    latency_weight: 0.3
+    availability_weight: 0.4
+    throughput_weight: 0.3
+
+  infrastructure:
+    degradation_start_step: 999  # DISABLED for failure pattern testing (set to 999 to disable)
+    degradation_rate: 0.05
+    exponential_decay_factor: 20
+    
+    # S3 Infrastructure Failures (Experimental Feature)
+    # Enable infrastructure failures in S3 to test compensatory effects in trust interdependence
+    # When enabled, S3 will include permanent infrastructure failures similar to S2
+    # This creates stress periods that should produce negative H-V correlation (compensatory effects)
+    enable_infrastructure_failures: true  # Set to true to enable S2-style failures in S3
+    
+    # Failure schedule
+    # SCENARIO B (Manuscript 3): Individual device failures per main(7).pdf Figure 5
+    # Step 25: MEC-0
+    # Step 40: MEC-1
+    # Step 50: Radio-0
+    # Step 55: Cloud-0
+    # Step 65: WAN-0
+    # Step 70: WAN-1
+    failure_schedule:
+      enabled: true  # Override enable_infrastructure_failures if set
+      failures:
+        - layer: "MEC"
+          index: 0
+          step: 25
+        - layer: "MEC"
+          index: 1
+          step: 40
+        - layer: "Radio"
+          index: 0
+          step: 50
+        - layer: "Cloud"
+          index: 0
+          step: 55
+        - layer: "WAN"
+          index: 0
+          step: 65
+        - layer: "WAN"
+          index: 1
+          step: 70
+    
+    # Device-layer stress periods amplify observed behavioral degradation in S3.
+    device_stress_periods:
+      enabled: true
+      periods:
+        - start: 28  # During Pulse 1
+          end: 32
+          severity: 1.5  # 50% amplification of malfunction effects
+        - start: 52  # During Pulse 2
+          end: 57
+          severity: 1.5
+        - start: 72  # During Pulse 3
+          end: 77
+          severity: 2.0  # 100% amplification for final pulse
+    
+    # Failure impact parameters
+    failure_impact:
+      # QoS degradation when component fails
+      cpu_utilization_increase: 0.4      # MEC/Cloud CPU increase (increased for visibility)
+      success_rate_decrease: 0.8        # MEC success rate drop (increased for visibility)
+      trust_level_multiplier: 0.2       # MEC trust multiplier (decreased for visibility)
+      proc_latency_multiplier: 5.0      # MEC processing latency multiplier (increased for visibility)
+      cloud_success_rate_decrease: 0.6  # Cloud success rate drop (increased for visibility)
+      cloud_trust_multiplier: 0.3       # Cloud trust multiplier (decreased for visibility)
+      radio_success_rate_decrease: 0.7  # Radio success rate drop (increased for visibility)
+      radio_trust_multiplier: 0.2       # Radio trust multiplier (decreased for visibility)
+      wan_packet_loss_increase: 0.5     # WAN packet loss increase (increased for visibility)
+      wan_trust_multiplier: 0.2         # WAN trust multiplier (decreased for visibility)
+
+    # Dead zone mechanism for factor graph trust computation
+    # When enabled: QoS degradations below the threshold produce factor = 1.0
+    # (no trust decay for normal/healthy conditions).
+    #
+    # DISABLED to match manuscript formalism and make failure effects more
+    # observable. All QoS degradations are applied smoothly via complement,
+    # linear scaling, and exponential decay transformations.
+    dead_zone:
+      enabled: false
+      threshold: 0.02
+
+    # Factor function weights and parameters for trust computation
+    # All weights must sum to 1.0 within each factor function
+    # These values follow the manuscript formalism (Eq. 3):
+    #   g_{l_s→l_t}(QoS) = Σ w_k · h_k(QoS_k)
+    # where h_k are: complement (1-x), linear scaling (x/x_max), exponential decay (e^{-x/τ})
+    factor_functions:
+      # Cloud → WAN factor weights
+      cloud_wan_packet_loss_weight: 0.6   # Complement: 1 - packet_loss (increased for failure sensitivity)
+      cloud_wan_latency_weight: 0.3       # Exponential decay: e^{-latency/τ}
+      cloud_wan_bandwidth_weight: 0.1     # Linear scaling: bandwidth/max
+      cloud_wan_latency_tau: 100.0        # Time constant for latency decay (ms)
+      cloud_wan_bandwidth_max: 150.0      # Max bandwidth for linear scaling (Mbps)
+      
+      # WAN → MEC factor weights
+      wan_mec_cpu_weight: 0.5             # Complement: 1 - cpu_utilization (increased for failure sensitivity)
+      wan_mec_success_weight: 0.4         # Linear scaling: success_rate
+      wan_mec_processing_weight: 0.1      # Exponential decay: e^{-latency/τ}
+      
+      # MEC → Radio factor weights
+      mec_radio_mec_availability_weight: 0.2   # MEC availability
+      mec_radio_packet_loss_weight: 0.5       # Complement: 1 - packet_loss (increased for failure sensitivity)
+      mec_radio_bandwidth_weight: 0.15        # Linear scaling: bandwidth/max
+      mec_radio_reliability_weight: 0.15      # Linear scaling: reliability
+      mec_radio_bandwidth_max: 150.0            # Max bandwidth (Mbps)
+      
+      # Radio → Device factor weights
+      radio_device_latency_weight: 0.5        # Exponential decay: e^{-latency/τ} (increased for failure sensitivity)
+      radio_device_signal_weight: 0.2         # Linear scaling: signal_strength/max
+      radio_device_availability_weight: 0.15   # Linear scaling: availability
+      radio_device_radio_reliability_weight: 0.15  # Linear scaling: reliability
+      radio_device_latency_tau: 100.0           # Time constant (ms)
+      radio_device_signal_max: 100.0            # Max signal strength (dBm)
+
+  trust_bounds:
+    min: 0.01
+    max: 0.99

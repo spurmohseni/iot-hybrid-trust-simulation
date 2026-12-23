@@ -1,0 +1,31 @@
+
+% Fallbacks (safe) to avoid undefined macros; real macros are loaded in preamble.tex
+% Use \csname to avoid clashes with existing definitions
+\makeatletter
+\@ifundefined{SOneFinaltrustmean}{\expandafter\def\csname SOneFinaltrustmean\endcsname{--}}{}
+
+\@ifundefined{STwoFinaltrustmean}{\expandafter\def\csname STwoFinaltrustmean\endcsname{--}}{}
+
+\@ifundefined{SThreeFinaltrustmean}{\expandafter\def\csname SThreeFinaltrustmean\endcsname{--}}{}
+\makeatother
+
+\begin{table}[htbp]
+\centering
+\caption{Simulation Results Summary (Trust Computation Scenarios: HorizontalTrust, VerticalTrust, and JointTrust)}
+\label{tab:simulation_summary}
+\begingroup
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}ll@{}}
+\toprule
+{\raggedright\textbf{Scenario}} & {\raggedright\textbf{Final Trust (mean)}} \\
+\midrule
+\parbox[t]{0.60\linewidth}{\raggedright HorizontalTrust: Horizontal Only} & \parbox[t]{0.25\linewidth}{\raggedright \csname SOneFinaltrustmean\endcsname} \\
+\parbox[t]{0.60\linewidth}{\raggedright VerticalTrust: Vertical Only} & \parbox[t]{0.25\linewidth}{\raggedright \csname STwoFinaltrustmean\endcsname} \\
+\parbox[t]{0.60\linewidth}{\raggedright JointTrust: Joint Integration} & \parbox[t]{0.25\linewidth}{\raggedright \csname SThreeFinaltrustmean\endcsname} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\endgroup
+\end{table}

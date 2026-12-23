@@ -1,0 +1,47 @@
+\section{Related Work}
+\label{sec:related_work}
+
+% ---------------------------------------------------------------------------
+% PATCH RW-1 (Freeze): fine-grained citation placement — cite immediately after
+%   the supported statement, not at the end of a paragraph.
+% PATCH RW-2 (Freeze): avoid "reference lists" (paper A, paper B, paper C...);
+%   organize paragraphs around research ideas.
+% PATCH RW-3 (Freeze): group references by research theme; one sentence = one idea =
+%   one citation group.
+% PATCH RW-4 (Freeze): reference density limits — (definition:1-2, trend:2-4, gap:2-4).
+% PATCH RW-5 (Freeze): replace author-centric writing with idea-centric synthesis.
+% PATCH RW-6 (Dr. Akbari comment 1, 2026-10-22): verified survey (Konsta 2023)
+%   added; verified 2026 IIoT trust work (Wang 2026) added with an explicit
+%   terminology disambiguation; trust-convergence work (Bouferroum 2025) and
+%   large-scale graph trust propagation (Han 2026) added to close coverage gaps.
+% ---------------------------------------------------------------------------
+
+\subsection{Trust Management in IoT: Foundations and Taxonomies}
+\label{subsec:rw_conventional}
+
+Trust management has become a fundamental mechanism for establishing reliable interactions among heterogeneous IoT entities operating in open and dynamic environments \cite{yan2014survey,sicari2015security}. Unlike authentication mechanisms, which determine whether an entity is authorized to access a service, trust management continuously evaluates the expected reliability of service providers based on historical interactions, recommendations, and observed quality of service. Recent surveys organize IoT trust-management approaches according to how trust evidence is collected, formed, propagated, aggregated, and updated, while also examining the role of reputation and learning-based methods \cite{konsta2023survey,aaqib2023trust}. These taxonomies provide a basis for comparing trust models by their evidence sources and inference mechanisms. In this work, the focus is narrower: to distinguish peer-behavior evidence from infrastructure-induced service degradation by modeling them as separate trust-inference processes.
+
+\subsection{Infrastructure-Aware and QoS-Conditioned Trust}
+\label{subsec:rw_context}
+
+Context-aware trust research considers evidence beyond direct peer interactions. The literature includes broad work on context-aware computing, reputation-based context-aware data fusion, fog-oriented trust calculation, and recommendation filtering for IoT trust assessment \cite{perera2016context,gao2025rcod,nawaz2024catcafsms,singh2025trufog,ziauddin2025trust}. These approaches differ in their trust definitions, evidence sources, and inference objectives; they should not be treated as one uniform class of infrastructure-dependency models.
+
+Edge-centric trust has also been studied explicitly. Bhargava and Verma's DEIT model uses Dempster--Shafer evidence fusion to compute trust values for IoT edge devices from trust messages, with factors for degradation, credibility, punishment, re-compensation, and pardoning; its evaluation considers information dropping and information modification \cite{bhargava2021deit}. The survey by Fotia et al. reviews trust requirements and challenges in edge-based IoT architectures \cite{fotia2023edge}, while Huang et al. study trust management in a multi-tier edge--cloud computing system \cite{huang2024multitier}. These works establish the relevance of edge and multi-tier trust, but their existence means that the gap should not be framed as a general absence of infrastructure-aware or layered trust research.
+
+A related line of research combines trust or QoS information with service management, resource allocation, scheduling, or task offloading \cite{cheng2025qos,zhu2026tcto,gu2024sharpedge,rameen2025dtmec,qosendtoend2025jnca,kaur2023rttads}. Such work is relevant to the operating context, but a trust-aware scheduling or offloading decision is not necessarily the same task as propagating a trust estimate through an explicit infrastructure-dependency graph. The distinction should be kept clear when comparing these studies with the present framework.
+
+The closest conceptual comparison in this set is the asset-aware industrial-edge framework of Wang et al. \cite{wang2026asset}. Its behavioral plane aggregates cross-layer evidence, while its control plane uses the operational criticality of an industrial asset to regulate trust recovery. In the present framework, the vertical channel instead represents dynamic service quality across radio, MEC, WAN, and cloud resources, and is separately computed from the horizontal peer-behavior channel before fusion. Thus, the two designs share an interest in separating types of evidence, but their meanings of the two planes/channels and the role of the second dimension are not interchangeable.
+
+\subsection{Trust Dynamics: Convergence, Learning, and Scalability}
+\label{subsec:rw_dynamic}
+
+Trust dynamics can be assessed through the rate at which an estimate responds to changing operating conditions, as well as through computational performance at larger scales. Bouferroum et al. report up to a 28.6\% reduction in trust convergence time under their tested degraded industrial Wi-Fi conditions \cite{bouferroum2025tca}. Han et al. propose graph-attention-based trust propagation coupled with certificate-revocation decisions and report trust-propagation accuracy above 89\% on networks of up to 102,400 devices, with median response latency below five seconds in their evaluation \cite{han2026gnn}. These results are useful points of context, but the methods, tasks, data, and evaluation setups differ from the CRF/factor-graph fusion evaluated in this paper; their reported figures are not direct benchmarks for the present framework.
+
+CRFs have also been applied directly to trust prediction. Liu et al. propose a unified CRF for online social networks that models heterogeneous entities and both directed and undirected relationships, with a parallel implementation for large-scale prediction \cite{liu2018unifiedcrf}. This is a direct methodological precedent for CRF-based trust inference, although its online-social-network setting does not address IoT service interactions or explicit cross-layer infrastructure dependencies. More recent IoT-oriented work includes interaction-aware trust management with machine-learning-based attack detection and GNN-based trust management for IoT anomaly detection \cite{farhat2025interaction,awan2025trustaware}. These provide current application-level comparisons, but they are not continuous-CRF formulations. DLGTrust is a further graph-learning approach to dynamic trust evaluation \cite{cheng2026dlgtrust}; its graph-learning formulation is likewise distinct from a CRF. Zero-trust architectures are also relevant to continuous verification and dynamic risk management in IoT and edge systems \cite{liu2024dissecting,sdnzt2025jnca}, but their central access-control and security-architecture objectives differ from the trust-propagation question addressed here. They are therefore treated as adjacent work rather than as like-for-like trust-inference baselines.
+
+\subsection{Research Gap and Motivation}
+\label{subsec:rw_gap}
+
+Prior research has examined CRF-based trust prediction, context-aware trust, edge-centric trust, QoS-aware service management, multi-tier edge--cloud mechanisms, asset-aware industrial trust, and learning-based trust propagation \cite{liu2018unifiedcrf,aaqib2023trust,perera2016context,cheng2025qos,awan2025trustaware,farhat2025interaction,cheng2026dlgtrust,gao2025rcod,nawaz2024catcafsms,singh2025trufog,ziauddin2025trust,zhu2026tcto,gu2024sharpedge,rameen2025dtmec,qosendtoend2025jnca,bhargava2021deit,konsta2023survey,wang2026asset,bouferroum2025tca,han2026gnn,fotia2023edge,huang2024multitier}. Accordingly, the gap considered here is not that existing research ignores context or infrastructure in general. Rather, this paper investigates a specific decomposition: peer-behavior inference and infrastructure-QoS propagation are represented as two separate trust processes, their outputs are fused with an explicit weight, and their behavior is examined under distinct simulated device- and infrastructure-degradation scenarios.
+
+The intended contribution is therefore the explicit formulation and simulation-based characterization of this two-channel decomposition across the radio--MEC--WAN--cloud dependency chain. The evaluation in this paper does not establish superiority over external trust-management methods unless those methods are implemented and evaluated as direct baselines. Claims about novelty or performance should consequently be limited to the specific model structure and experiments reported here.

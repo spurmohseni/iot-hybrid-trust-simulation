@@ -1,0 +1,92 @@
+{
+  "version": "manuscript3-full-20261107",
+  "mode": "full",
+  "scenarios": [
+    "s3"
+  ],
+  "seeds": 10,
+  "workers": 10,
+  "elapsed_seconds": 2.58,
+  "results": [
+    {
+      "scenario": "s3",
+      "seed": 0,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 2,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 1,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 3,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 7,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 6,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 5,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 9,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 4,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    },
+    {
+      "scenario": "s3",
+      "seed": 8,
+      "status": "failed",
+      "mode": "full",
+      "num_devices": 1000,
+      "num_time_steps": 100
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "S2",
+  "seed": 23,
+  "ok": true,
+  "num_devices": 1000,
+  "num_normal": 1000,
+  "num_malfunctioning": 0,
+  "num_adversaries": 0,
+  "final_avg_device_trust": {
+    "mean": 0.4704552756160833,
+    "ci95_low": 0.46930682355446157,
+    "ci95_high": 0.47160372767770503,
+    "n": 1000
+  },
+  "mec_trust_final_mean": 0.4752677715906889,
+  "cloud_trust_final_mean": 0.4327583562272083,
+  "radio_trust_final_mean": 0.5165109671663226,
+  "wan_trust_final_mean": 0.5153771461365828,
+  "qos_trust_correlation_latency": -0.0665251463485292,
+  "qos_trust_correlation_availability": 0.04905082940066281,
+  "qos_trust_correlation_throughput": -0.03986427527546493,
+  "temporal_trust_std": 0.06519273046782414,
+  "cross_device_trust_std_final": 0.018520278997630795,
+  "class_separation_normal_malfunctioning": 0.0
+}

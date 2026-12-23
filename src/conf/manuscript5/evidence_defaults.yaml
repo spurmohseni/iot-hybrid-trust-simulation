@@ -1,0 +1,116 @@
+﻿# Evidence Defaults (Tier 3: Fixed Model)
+#
+# Single source of truth for every value substituted when a required evidence
+# field is ABSENT from a device or infrastructure record.
+#
+# Rationale
+# ---------
+# Previously these values were hard-coded as the second argument of
+# ``dict.get(key, default)`` calls scattered across the codebase. That made a
+# missing measurement indistinguishable from a real measurement, with no
+# configuration surface, no log line, and no way to audit which values were
+# substituted at runtime.
+#
+# Policy
+# ------
+# * Every key below MUST exist. ``config.py`` raises if one is missing.
+# * Nothing here is silently returned. The accessor in ``config.py``
+#   (``EvidenceDefaults.get``) emits a WARNING and increments a per-key
+#   counter every time a default is actually used, and
+#   ``strict=True`` (the default) raises instead.
+# * ``on_missing`` selects the runtime behaviour:
+#     warn   - substitute the default, log a warning, count it (default)
+#     raise  - refuse to substitute; fail loudly
+#     neutral- substitute silently (explicitly opt-in; discouraged)
+#
+# Tiering
+# -------
+# These are Tier 3 (fixed model) values: they describe the *shape* of a
+# missing measurement, not a tunable policy. They are not optimized by any
+# sweep. If a value here is changed, it is a model change and must be
+# documented as such.
+
+on_missing: warn          # warn | raise | neutral
+track_counts: true                # expose get_missing_counts() for verification
+substitution_confidence: 0.3      # T3.1: weight of a defaulted (non-measured) value
+
+################################################################################
+# Device evidence — horizontal channel (behaviour-only)
+################################################################################
+# These are the five node-potential features of the horizontal CRF.
+# NOTE: only 'reliability' is currently populated by the data generators.
+# The remaining four are absent by construction, which means they are ALWAYS
+# substituted. This block makes that fact visible instead of implicit.
+
+device:
+  reliability: 0.5                    # data accuracy/consistency
+  protocol_compliance: 0.5            # protocol compliance
+  result_correctness: 0.5             # correctness of outputs
+  task_success_given_delivery: 0.5    # task success conditioned on delivery
+  output_integrity: 0.5               # integrity of device outputs
+  latency: 50.0                       # ms — used only by legacy feature paths
+  packet_loss: 0.0                    # fraction — legacy feature path
+  signal_strength: -70.0              # dBm
+  trust_level: 0.5                    # legacy baseline when trust is absent
+
+################################################################################
+# Infrastructure evidence — vertical channel
+################################################################################
+# Applied when a component record omits a metric. Values are the neutral
+# midpoints of the ranges declared in model_parameters.yaml copula_config.
+
+component:
+  availability: 0.95
+  reliability: 0.90
+  packet_loss: 0.02
+  packet_loss_rate: 0.02
+  latency: 50.0
+  latency_ms: 50.0
+  proc_latency: 30.0
+  bandwidth: 100.0
+  cpu_utilization: 0.60
+  success_rate: 0.95
+
+################################################################################
+# Interaction evidence
+################################################################################
+
+interaction:
+  quality: 0.5                        # neutral interaction quality
+  time_step: 0                        # recency anchor when absent
+
+################################################################################
+# Trust baselines (used when a component has no trust history yet)
+################################################################################
+
+trust_baseline:
+  mec: 0.75
+  cloud: 0.90
+  radio: 0.70
+  wan: 0.80
+
+################################################################################
+# Evaluation / metrics placeholders
+################################################################################
+# NOT evidence defaults. These only guard against a metrics dict that was never
+# populated (e.g. detection disabled). They are reported as "not measured", and
+# must never be read as a measured value of zero.
+
+metrics:
+  detection_rate: 0.0
+  precision: 0.0
+  recall: 0.0
+  f1_score: 0.0
+  accuracy: 0.0
+  auc_roc: 0.0
+  auc_pr: 0.0
+
+################################################################################
+# Malfunctioning-device behaviour (S1/S3 malfunction injection)
+################################################################################
+
+malfunction:
+  malfunctioning_ratio: 0.0          # S2 default: normal devices only
+  probability: 0.3                    # default mode-selection probability
+  uniform_value: 0.5                  # trust-init fallback
+  malfunctioning_behavior: 0.5

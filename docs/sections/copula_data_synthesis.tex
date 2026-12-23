@@ -1,0 +1,158 @@
+\section{Copula-Based Data Synthesis Parameters}
+\label{sec:copula-data-synthesis}
+
+This section documents the systematic copula-based data synthesis parameters used in the IoT Trust Simulation Framework. All parameters are automatically exported from the centralized configuration and versioned with each simulation run.
+
+\subsection{Copula Configuration}
+\label{subsec:copula-config}
+
+The simulation employs a \CopulaType{} copula with the following parameters:
+\begin{itemize}
+    \item \textbf{Copula Type}: \CopulaType{}
+    \item \textbf{Rank Correlation}: \CopulaCorrelation{}
+    \item \textbf{Sample Size}: \CopulaSampleSize{} devices
+    \item \textbf{Random Seed}: \CopulaRandomSeed{} (for reproducibility)
+\end{itemize}
+
+\subsection{Device-Level Parameters}
+\label{subsec:device-parameters}
+
+The device-level characteristics are generated using the following marginal distributions:
+
+\subsubsection{Device Trust}
+\begin{itemize}
+    \item \textbf{Distribution}: \DeviceTrustDist{}
+    \item \textbf{Parameters}: $\alpha = \DeviceTrustAlpha{}$, $\beta = \DeviceTrustBeta{}$
+    \item \textbf{Range}: [\DeviceTrustRange{}]
+    \item \textbf{Description}: Device Trust: Beta($\alpha=2$, $\beta=1$) $\rightarrow$ [0.3, 0.9]
+\end{itemize}
+
+\subsubsection{Device Latency}
+\begin{itemize}
+    \item \textbf{Distribution}: \DeviceLatencyDist{}
+    \item \textbf{Parameters}: $\mu = \DeviceLatencyMu{}$, $\sigma = \DeviceLatencySigma{}$
+    \item \textbf{Range}: [\DeviceLatencyRange{}] ms
+    \item \textbf{Description}: Latency: Log-Normal($\mu=3.5$, $\sigma=0.8$) $\rightarrow$ [10, 200] ms
+\end{itemize}
+
+\subsubsection{Device Reliability}
+\begin{itemize}
+    \item \textbf{Distribution}: \DeviceReliabilityDist{}
+    \item \textbf{Parameters}: $\mu = \DeviceReliabilityMu{}$, $\sigma = \DeviceReliabilitySigma{}$
+    \item \textbf{Range}: [\DeviceReliabilityRange{}]
+    \item \textbf{Description}: Reliability: Normal($\mu=0.8$, $\sigma=0.1$) $\rightarrow$ [0.5, 1.0]
+\end{itemize}
+
+\subsubsection{Signal Strength}
+\begin{itemize}
+    \item \textbf{Distribution}: \DeviceSignalDist{}
+    \item \textbf{Parameters}: $\mu = \DeviceSignalMu{}$ dBm, $\sigma = \DeviceSignalSigma{}$ dBm
+    \item \textbf{Range}: [\DeviceSignalRange{}] dBm
+    \item \textbf{Description}: Signal Strength: Normal($\mu=-70$, $\sigma=10$) $\rightarrow$ dBm
+\end{itemize}
+
+\subsection{Infrastructure Parameters}
+\label{subsec:infrastructure-parameters}
+
+\subsubsection{MEC Processing}
+\begin{itemize}
+    \item \textbf{Distribution}: \MecProcessingDist{}
+    \item \textbf{Parameters}: $\sigma = \MecProcessingSigma{}$, scale = \MecProcessingScale{}
+    \item \textbf{Range}: [\MecProcessingRange{}] ms
+    \item \textbf{Description}: MEC Processing: Log-Normal($s=0.8$, scale=30) $\rightarrow$ ms
+\end{itemize}
+
+\subsubsection{Cloud Processing}
+\begin{itemize}
+    \item \textbf{Distribution}: \CloudProcessingDist{}
+    \item \textbf{Parameters}: $\sigma = \CloudProcessingSigma{}$, scale = \CloudProcessingScale{}
+    \item \textbf{Range}: [\CloudProcessingRange{}] ms
+    \item \textbf{Description}: Cloud Processing: Log-Normal($s=1.1$, scale=300) $\rightarrow$ ms
+\end{itemize}
+
+\subsubsection{Cloud Reliability}
+\begin{itemize}
+    \item \textbf{Distribution}: \CloudReliabilityDist{}
+    \item \textbf{Parameters}: $\mu = \CloudReliabilityMu{}$, $\sigma = \CloudReliabilitySigma{}$
+    \item \textbf{Range}: [\CloudReliabilityRange{}]
+    \item \textbf{Description}: Cloud Reliability: Normal($\mu=0.95$, $\sigma=0.03$)
+\end{itemize}
+
+\subsection{Network Parameters}
+\label{subsec:network-parameters}
+
+\subsubsection{WAN Trust}
+\begin{itemize}
+    \item \textbf{Distribution}: \WanTrustDist{}
+    \item \textbf{Range}: [\WanTrustRange{}]
+    \item \textbf{Description}: SD-WAN Trust: Uniform[0.75, 0.85]
+\end{itemize}
+
+\subsubsection{WAN Latency}
+\begin{itemize}
+    \item \textbf{Distribution}: \WanLatencyDist{}
+    \item \textbf{Range}: [\WanLatencyRange{}] ms
+    \item \textbf{Description}: WAN Latency: Uniform[5, 20] ms
+\end{itemize}
+
+\subsubsection{Radio Bandwidth}
+\begin{itemize}
+    \item \textbf{Distribution}: \RadioBandwidthDist{}
+    \item \textbf{Range}: [\RadioBandwidthRange{}] Mbps
+    \item \textbf{Description}: Radio Bandwidth: Uniform[10, 100] Mbps
+\end{itemize}
+
+\subsubsection{Signal-to-Noise Ratio}
+\begin{itemize}
+    \item \textbf{Distribution}: \SignalToNoiseDist{}
+    \item \textbf{Parameters}: $\mu = \SignalToNoiseMu{}$ dB, $\sigma = \SignalToNoiseSigma{}$ dB
+    \item \textbf{Range}: [\SignalToNoiseRange{}] dB
+    \item \textbf{Description}: Signal-to-Noise: Normal($\mu=30$, $\sigma=5$) dB
+\end{itemize}
+
+\subsection{Trust Trajectory Parameters}
+\label{subsec:trust-trajectory-parameters}
+
+The trust trajectory parameters are configured to use copula-based variations instead of artificial manipulation:
+
+\begin{itemize}
+    \item \textbf{Use Copula Variations}: \TrustEvolutionCopulaVariations{}
+    \item \textbf{Remove Sinusoidal Functions}: \TrustEvolutionRemoveSinusoidal{}
+    \item \textbf{Remove Artificial Noise}: \TrustEvolutionRemoveNoise{}
+    \item \textbf{Base Interaction Probability}: \TrustEvolutionInteractionProb{}
+    \item \textbf{Trust Update Magnitude}: \TrustEvolutionUpdateMagnitude{}
+    \item \textbf{Positive Reinforcement Rate}: \TrustEvolutionPositiveReinforcement{}
+    \item \textbf{Decay Rate}: \TrustEvolutionDecayRate{}
+    \item \textbf{Clustering Effect}: \TrustEvolutionClusteringEffect{}
+\end{itemize}
+
+% Adversary behavior parameters are outside the scope of this manuscript.
+% See companion papers for adversary detection and defense evaluation.
+
+\subsection{Infrastructure Degradation Parameters}
+\label{subsec:infrastructure-degradation-parameters}
+
+Infrastructure degradation follows representative failure patterns:
+
+\begin{itemize}
+    \item \textbf{Failure Start Step}: \InfraFailureStartStep{}
+    \item \textbf{Degradation Rate}: \InfraDegradationRate{}
+    \item \textbf{Exponential Decay Factor}: \InfraExponentialDecayFactor{}
+    \item \textbf{QoS Degradation Factor}: \InfraQosDegradationFactor{}
+\end{itemize}
+
+\subsection{Validation Parameters}
+\label{subsec:validation-parameters}
+
+The copula-generated data is validated using the following criteria:
+
+\begin{itemize}
+    \item \textbf{Statistical Tests}: \ValidationStatisticalTests{}
+    \item \textbf{Correlation Threshold}: \ValidationCorrelationThreshold{}
+    \item \textbf{Realism Metrics}: \ValidationRealismMetrics{}
+\end{itemize}
+
+\subsection{Parameter Versioning}
+\label{subsec:parameter-versioning}
+
+All copula parameters are automatically generated with each simulation run. The parameters are exported to LaTeX macros and integrated into the documentation pipeline, guaranteeing consistency between simulation configuration and reported results.

@@ -14,12 +14,11 @@ venv/
 env/
 .venv/
 
-# Results (transient)
+# Transient run outputs (regenerable; authoritative per-seed results are tracked
+# under data/results/final-30seed/ and are NOT ignored)
 src/results/
-data/results/*/seed-*.json
-data/results/*/analysis_seed-*.json
-data/results/*/provenance.json
-data/results/*/*_trust_evolution.csv
+data/results/smoke-*/
+data/results/tmp-*/
 
 # IDE
 .vscode/
@@ -31,16 +30,27 @@ data/results/*/*_trust_evolution.csv
 .DS_Store
 Thumbs.db
 
-# LaTeX (not tracked)
-*.tex
-*.sty
+# LaTeX build artifacts (source .tex IS tracked)
 *.aux
 *.log
 *.out
 *.toc
 *.fls
 *.fdb_latexmk
+*.synctex.gz
 
 # Local config overrides
 .env
 .local
+
+# NOTE: JSON/CSV result files and exported tables are tracked deliberately so
+# the release is reproducible. Do not add blanket *.json/*.csv exclusions here.
+# Scratch/redundant raw per-seed working dirs (not part of the authoritative release)
+data/results/final-30seed/_scratch/
+data/results/S1_HorizontalOnly/
+data/results/S2_VerticalOnly/
+data/results/S3_JointTrust/
+data/results/S5_Locality/
+data/results/S6_Recovery/
+
+data/results/per_seed/_scratch/

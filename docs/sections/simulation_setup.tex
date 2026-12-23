@@ -1,0 +1,160 @@
+\section{Simulation Setup and Synthetic Data Generation}
+\label{sec:simulation_setup}
+
+% ---------------------------------------------------------------------------
+% REVISION (Dr. Akbari comment 2, 2026-10-22): the synthetic-data description
+% was previously a single prose paragraph plus a parameter table whose entries
+% were not traceable to the simulator. It now (a) separates the device-level
+% copula generator from the infrastructure generator, (b) reports the realized
+% dependence and marginal statistics measured on the generated sample, and
+% (c) states explicitly what the validation does and does not establish.
+% REVISION (comment 3): heading hierarchy consolidated from
+% 4 subsections + 5 sub-subsections to 4 subsections, 0 sub-subsections.
+% ---------------------------------------------------------------------------
+
+\subsection{Experimental Scenarios and Protocol}
+\label{subsec:scenarios}
+
+The framework is evaluated in three experimental conditions that isolate its two trust channels and their fusion. The infrastructure is a representative multi-layer IoT deployment consisting of device, radio, edge (MEC), WAN, and cloud layers~\cite{gubbi2013vision,shi2016edge}.
+
+\begin{enumerate}
+    \item \textbf{HorizontalTrust}: peer-to-peer trust propagation computed with Conditional Random Fields, using device-to-device interaction evidence only. Infrastructure signals are absent, so any trust signal observed in this condition originates from device behavior.
+    \item \textbf{VerticalTrust}: infrastructure-conditioned trust computed with QoS-conditioned Factor Graphs under deterministic infrastructure failures and stochastic QoS degradation of the radio, MEC, WAN, and cloud layers. Device-to-device interaction evidence is absent, so any trust signal observed in this condition originates from infrastructure.
+    \item \textbf{JointTrust}: the fusion of the two channels under the \emph{combined condition} where normal and malfunctioning IoT devices coexist with deterministic infrastructure failures and stochastic QoS degradation. The aggregation rule is a declared modelling choice rather than a fitted parameter, because the two dimensions answer different questions and are not on a common scale. The evaluation uses the \emph{harmonic} rule, which is non-compensatory (a severely degraded channel cannot be masked by a healthy one) yet smooth (no discontinuity at the floor). Its weights ($w_H=0.767$, $w_V=0.233$) and floors ($\theta_H=0.35$, $\theta_V=0.25$) are reported with the results; alternative rules (weighted sum, minimum, veto) are supported by the implementation and discussed in Section~\ref{subsec:joint}.
+\end{enumerate}
+
+Each scenario runs for 100 time steps with 1000 devices, and a device is classified as untrusted when its trust falls below 0.3. Results are aggregated over 30 independent random seeds for HorizontalTrust, VerticalTrust, and JointTrust; every quantity reported in Section~\ref{sec:simulation_results} is given as a mean with a 95\% confidence interval computed across those seeds~\cite{montgomery2017doe}. Figures show a single representative run, whereas all numerical statements refer to the seed aggregates.
+
+The trust computation consumes only signals that are observable at runtime in a real deployment:
+\begin{itemize}
+    \item \textbf{QoS and telemetry}: latency, throughput, availability, resource utilization, and service success rates, emitted per component by the infrastructure monitoring agents;
+    \item \textbf{interaction outcomes}: per-transaction records carrying requester, provider, the service's QoS requirement vector, the delivered metrics, the resulting quality relative to that requirement, a derived success indicator, and the \emph{attributable} quality --- the part the provider is responsible for once the infrastructure's contribution is conditioned out. The attributable component, not the requirement-relative outcome, is what enters the horizontal trust update, so infrastructure evidence cannot leak into the behavioural channel;
+    \item \textbf{peer ratings and neighbour feedback}: the requester's assessment of the provider after each transaction, recorded asymmetrically and aggregated into a sliding-window neighbour-feedback value per device. The feedback is a \emph{driver} of horizontal trust: each device that has received at least one rating is pulled exponentially toward the mean of the ratings it received, so a device whose peers consistently rate it poorly loses trust. Devices with no ratings are left untouched, so the channel never fabricates evidence;
+    \item \textbf{trust stream outputs}: per-device trust values $T_i(t)$ over time and, where available, the horizontal and vertical components;
+    \item \textbf{topology}: device neighbourhoods, infrastructure associations, and the per-device binding to the radio/MEC/WAN/cloud resources on its service path.
+\end{itemize}
+
+Each device is additionally bound to a service template, which fixes the QoS requirement vector against which that device's delivered service quality is judged. Devices therefore face different evidence standards according to the service they provide.
+
+Ground-truth labels (device class assignments, malfunctioning device indices, and the infrastructure failure schedule) are used only to compute evaluation metrics. They are not inputs to either trust computation, and an automated label-blindness check enforces this at generation time.
+
+Where a required evidence field is absent from a record, a configured neutral value is substituted and the substitution is logged, counted, and recorded in a per-run provenance manifest. Substituted values carry reduced confidence and are blended toward neutral in the node potential, so a defaulted field cannot masquerade as a measurement.
+
+\subsection{Synthetic Data Generation}
+\label{subsec:synthetic_generation}
+
+\subsubsection*{Device-level variables}
+The four device-level variables---initial trust, latency, reliability, and signal strength---are generated jointly by a Gaussian copula applied to the normal-score scale, followed by a marginal transform of each component~\cite{joe2015copulas}. Latent variables are drawn from a multivariate normal with the dependence structure in Table~\ref{tab:copula_dependence}, mapped to the uniform scale by the standard normal cumulative distribution function, and then mapped to the target marginals by inverse CDF sampling with clipping to the configured support. This construction preserves the specified marginals exactly while allowing a non-trivial dependence structure, and it avoids the artificial temporal patterns that a hand-crafted trajectory function would introduce. The generator is seeded, so a run is reproducible from its seed alone.
+
+\begin{table}[htbp]
+\centering
+\caption{Device-Level Copula Dependence: Specified Structure and Realized Rank Correlations}
+\label{tab:copula_dependence}
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+{\raggedright\textbf{Variable pair}} & {\raggedright\textbf{Specified}} & {\raggedright\textbf{Realized}} & {\raggedright\textbf{Deviation}} & {\raggedright\textbf{Support}} \\
+\midrule
+Trust $\times$ Latency        & $-0.40$ & $-0.380$ & $+0.020$ & $[10,200]$ ms \\
+Trust $\times$ Reliability     & $+0.60$ & $+0.602$ & $+0.002$ & $[0.5,1.0]$ \\
+Trust $\times$ Signal strength & $+0.50$ & $+0.472$ & $-0.028$ & $[-90,-40]$ dBm \\
+Latency $\times$ Reliability   & $-0.30$ & $-0.257$ & $+0.043$ & --- \\
+Latency $\times$ Signal        & $-0.20$ & $-0.217$ & $-0.017$ & --- \\
+Reliability $\times$ Signal     & $+0.40$ & $+0.383$ & $-0.017$ & --- \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+The specified structure is feasible: the eigenvalues of the specified correlation matrix are 0.367, 0.589, 0.813, and 2.231, so the matrix is positive definite and admits a valid Gaussian copula. The ``Specified'' column is the \emph{latent Gaussian correlation matrix} hard-coded in the generator; the ``Realized'' column is the Spearman rank correlation measured on the generated sample of 1000 devices. For a Gaussian copula, the expected Spearman correlation is $\rho_s = \frac{6}{\pi}\arcsin(\rho_g/2)$; the realized values track the theoretical conversion of the latent matrix closely, with a maximum absolute deviation of 0.029 from the copula-implied Spearman targets. One configuration field is worth recording explicitly: the configuration declares a single global rank-correlation value, but the generator in fact uses the pairwise matrix shown here, so the realized dependence is not characterized by any one number.
+
+\begin{table}[htbp]
+\centering
+\caption{Configured Marginal Distributions for Synthesized Variables}
+\label{tab:marginals}
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}llll@{}}
+\toprule
+{\raggedright\textbf{Variable}} & {\raggedright\textbf{Distribution}} & {\raggedright\textbf{Parameters}} & {\raggedright\textbf{Support}} \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Device level (copula-synthesized)}} \\
+Initial trust           & Beta          & $\alpha=2.0$, $\beta=1.0$          & $[0.3,0.9]$ \\
+Latency                 & Log-normal    & $\mu=3.5$, $\sigma=0.8$           & $[10,200]$ ms \\
+Reliability             & Normal        & $\mu=0.8$, $\sigma=0.1$           & $[0.5,1.0]$ \\
+Signal strength         & Normal        & $\mu=-70$, $\sigma=10$ dBm        & $[-90,-40]$ dBm \\
+\midrule
+\multicolumn{4}{@{}l}{\textbf{Infrastructure level (independent marginals)}} \\
+MEC processing latency  & Uniform       & ---                              & $[10,50]$ ms \\
+MEC CPU utilization     & Uniform       & ---                              & $[0.4,0.8]$ \\
+MEC success rate        & Uniform       & ---                              & $[0.8,0.95]$ \\
+MEC trust               & Uniform       & ---                              & $[0.6,0.9]$ \\
+Cloud CPU utilization   & Uniform       & ---                              & $[0.2,0.6]$ \\
+Cloud success rate      & Uniform       & ---                              & $[0.95,0.99]$ \\
+Cloud trust             & Uniform       & ---                              & $[0.85,0.99]$ \\
+Radio bandwidth         & Uniform       & ---                              & $[50,150]$ Mbps \\
+Radio reliability       & Uniform       & ---                              & $[0.8,0.95]$ \\
+Radio packet loss       & Uniform       & ---                              & $[0.01,0.05]$ \\
+Radio trust             & Uniform       & ---                              & $[0.6,0.8]$ \\
+WAN latency             & Uniform       & ---                              & $[20,100]$ ms \\
+WAN bandwidth           & Uniform       & ---                              & $[100,500]$ Mbps \\
+WAN packet loss         & Uniform       & ---                              & $[0.01,0.05]$ \\
+WAN trust               & Uniform       & ---                              & $[0.7,0.85]$ \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+\subsubsection*{Infrastructure-level variables and trust evolution}
+Infrastructure characteristics are drawn from uniform marginals by a separate generator and are \emph{not} part of the copula construction. The two groups are separated deliberately in the table above because they have different statistical properties: the device-level group carries an explicit dependence structure that is validated below, whereas the infrastructure-level group carries no modelled dependence and each variable is sampled independently. We state this plainly because a reader checking reproducibility needs to know which variables are jointly modeled and which are not. The infrastructure variables still enter the vertical channel as observations, and the resulting QoS--trust relationships are reported and validated in Section~\ref{sec:simulation_results} rather than assumed.
+
+The configuration file additionally declares parameters for cloud processing latency, cloud reliability, radio signal-to-noise ratio, and WAN trust and latency with non-uniform distributions. Those declarations are not consumed by the infrastructure generator, so the uniform marginals listed above are the ones that were actually realized; the unused declarations are excluded from the table rather than presented as if they had been applied.
+
+Trust evolution between time steps is driven by the configured update rule: a base interaction probability of 0.3, a trust update magnitude of 0.12, a positive reinforcement rate of 0.010, a decay rate of 0.002, a clustering effect of 0.4, and a copula temporal-variation standard deviation of 0.008, with per-layer scaling factors of 1.0 for devices, 0.8 for MEC, 0.3 for cloud, 1.5 for radio, and 0.6 for WAN. The sinusoidal and additive-noise shaping that earlier revisions used has been removed, so the only source of temporal variation is the copula-derived marginal variation and the specified update rule. Infrastructure degradation follows the configured failure schedule, which starts at step 25 with a degradation rate of 0.05 and a QoS degradation factor of 0.3.
+
+\subsection{Validation of the Synthetic Data}
+\label{subsec:data_validation}
+
+A copula encodes a dependence structure; it does not by itself establish that the encoded structure resembles a real deployment. We therefore report four checks, and we state their limits.
+
+\emph{Marginal validity.} A one-sample Kolmogorov--Smirnov test compares each generated device-level marginal against its intended distribution, on a sample of 1000 devices. The trust marginal is not rejected ($D=0.038$, $p=0.108$). The latency marginal is rejected ($D=0.067$, $p=2.3\times10^{-4}$), and reliability ($D=0.044$, $p=0.041$) and signal strength ($D=0.043$, $p=0.045$) are rejected at the 5\% level. In all three rejection cases the deviation is attributable to clipping at the configured support boundaries rather than to the shape of the untruncated distribution: 6.2\% of latency samples lie exactly at the 10\,ms lower bound and 1.0\% at the 200\,ms upper bound; 2.2\% of reliability samples lie at the upper bound of 1.0; and 2.8\% of signal-strength samples lie at the lower bound of $-90$\,dBm. The trust marginal has no mass at either bound. Readers who require strictly bounded continuous marginals should treat the clipped tails as a known departure from the intended distribution. The copula construction itself preserves the specified marginals before clipping; the boundary mass is an artifact of the hard clip applied for physical plausibility.
+
+\emph{Dependence validity.} Table~\ref{tab:copula_dependence} reports the realized rank correlations against the specified matrix; all six pairwise values agree with their targets to within 0.043, and no implausible relationship appears. The infrastructure variables, being independent, satisfy no dependence claim.
+
+\emph{Temporal validity.} Trust trajectories evolve under the specified update rule with copula-derived variation and no sinusoidal or additive-noise shaping. The consequence visible in the results is that the trajectories settle gradually rather than at a fixed point, so the settling step is a measured quantity rather than a designed one; Section~\ref{sec:simulation_results} reports the measured value.
+
+\emph{Scenario validity.} Malfunctioning devices and infrastructure degradations are introduced by the scenario layer and are reflected in the trust computation only through the observable signals they change; the ground-truth labels are never read by the trust computation. The separation reported in Section~\ref{sec:simulation_results} therefore follows from the modeled mechanisms rather than from label leakage.
+
+The scope of this validation is internal statistical consistency: the generated data reproduce their specified marginals and dependence, and the scenario mechanisms produce distinguishable effects. It is \emph{not} empirical equivalence to real IoT traffic, because no real IoT trace was available at the time of this evaluation. The same caution applies to the synthetic time-series literature, which reaches a comparable conclusion when synthetic data are validated against real records and residual discrepancies are reported rather than hidden~\cite{gkoulis2025synthetic,gomez2026copula}. A broader survey of evaluation measures for synthetic time series confirms that no single universally accepted protocol exists and that validation beyond marginal matching is necessary~\cite{stenger2024synthetic}.
+
+\subsection{Evaluation Metrics and Artifact Availability}
+\label{subsec:metrics_availability}
+
+Table~\ref{tab:evalmetrics} lists the metrics computed for each scenario. Adversary detection metrics are reported in the companion papers and are outside the scope of this article.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluation Metrics by Scenario}
+\label{tab:evalmetrics}
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lll@{}}
+\toprule
+{\raggedright\textbf{Scenario}} & {\raggedright\textbf{Primary metric}} & {\raggedright\textbf{Secondary metrics}} \\
+\midrule
+\parbox[t]{0.30\linewidth}{\raggedright HorizontalTrust} & \parbox[t]{0.32\linewidth}{\raggedright CRF-based peer trust} & \parbox[t]{0.32\linewidth}{\raggedright Class trajectories, malfunction triage, trust dispersion} \\
+\parbox[t]{0.30\linewidth}{\raggedright VerticalTrust} & \parbox[t]{0.32\linewidth}{\raggedright Factor-graph trust} & \parbox[t]{0.32\linewidth}{\raggedright QoS correlation, layer propagation, failure response} \\
+\parbox[t]{0.30\linewidth}{\raggedright JointTrust} & \parbox[t]{0.32\linewidth}{\raggedright Fused trust} & \parbox[t]{0.32\linewidth}{\raggedright Interdependence, dispersion, threshold behaviour} \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+The reproducibility of the study rests on three artifacts, all of which are versioned together with the manuscript source: the simulator configuration, which is the single source of truth for every parameter quoted in this section; the generator, which fixes the copula structure and the marginals; and the per-seed result files, from which the seed aggregates and confidence intervals in Section~\ref{sec:simulation_results} are computed. Each recorded run carries its seed, its failure schedule, and the parameter snapshot it was produced with, so any reported number can be traced to the runs that produced it. The dataset itself is currently held in the project repository rather than in a public repository, and the code and the generated data are not yet released publicly; a public release with a stable identifier is the intended state for submission and is listed as an outstanding action in the project record rather than claimed here.
