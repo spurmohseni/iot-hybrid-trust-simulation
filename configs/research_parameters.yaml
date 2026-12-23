@@ -461,13 +461,15 @@ evaluation_conditions:
     S2:
       scenario_type: "infrastructure_only"
       expected_outcomes:
-        - "Infrastructure failures cause trust degradation"
+        - "Infrastructure failures cause trust degradation in affected components"
         - "All IoT devices are normal; device malfunction injection is disabled"
         - "Failed components show low trust"
+        - "Affected components show lower trust than unaffected components"
       evaluation_metrics:
-        failure_detection: "Failed components detected with trust < 0.3"
-        normal_device_stability: "Normal device trust remains > 0.5"
-        qos_trust_correlation: "Positive correlation > 0.3"
+        failure_response: "Failed components show trust < 0.3 after the scheduled failure"
+        detection_delay: "Component trust decline is reflected within the defined window after each scheduled failure step"
+        affected_vs_unaffected: "Affected component trust is lower than unaffected component trust"
+        normal_device_stability: "Normal device trust remains > 0.5 (no malfunctioning-device cohort)"
     
     S3:
       scenario_type: "combined_device_and_infrastructure_failures"
@@ -477,9 +479,12 @@ evaluation_conditions:
         - "JointTrust combines horizontal and vertical trust using configured weights"
         - "Normal devices show high joint trust"
         - "Malfunctioning devices show erratic joint trust"
+        - "Vertical/component trust responds to scheduled infrastructure failures"
+        - "Normal devices' behavioural (horizontal) trust is not degraded by infrastructure failures alone"
       evaluation_metrics:
-        joint_trust_separation: "Normal vs malfunctioning separation > 0.2"
-        trust_interdependence: "H/V correlation > 0.3"
+        joint_trust_separation: "Normal vs malfunctioning joint-trust separation > 0.2 (behavioural discrimination retained under infrastructure stress)"
+        vertical_infrastructure_response: "Component/vertical trust declines for components affected by scheduled infrastructure failures"
+        no_infra_induced_false_penalty: "Normal devices' horizontal/behavioural trust is not degraded by infrastructure failures alone"
         cross_layer_features: "Clear separation in cross-layer features"
     
     S4:
