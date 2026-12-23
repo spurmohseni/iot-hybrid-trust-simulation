@@ -30,7 +30,7 @@ def _git_sha() -> Optional[str]:
         try:
             out = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"],
-                cwd=cwd, stderr=subprocess.DEVNULL, check=True,
+                cwd=cwd, stderr=subprocess.DEVNULL,
             )
             return out.decode().strip()
         except Exception:
