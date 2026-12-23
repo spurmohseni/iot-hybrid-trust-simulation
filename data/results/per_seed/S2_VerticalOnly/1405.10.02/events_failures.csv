@@ -1,0 +1,7 @@
+layer,id,step
+MEC,MEC-1,25
+MEC,MEC-2,40
+Radio,Radio-1,50
+Cloud,Cloud-1,55
+WAN,WAN-1,65
+WAN,WAN-2,70

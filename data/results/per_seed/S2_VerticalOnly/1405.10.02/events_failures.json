@@ -1,0 +1,34 @@
+{
+  "failures": [
+    {
+      "layer": "MEC",
+      "id": "MEC-1",
+      "step": 25
+    },
+    {
+      "layer": "MEC",
+      "id": "MEC-2",
+      "step": 40
+    },
+    {
+      "layer": "Radio",
+      "id": "Radio-1",
+      "step": 50
+    },
+    {
+      "layer": "Cloud",
+      "id": "Cloud-1",
+      "step": 55
+    },
+    {
+      "layer": "WAN",
+      "id": "WAN-1",
+      "step": 65
+    },
+    {
+      "layer": "WAN",
+      "id": "WAN-2",
+      "step": 70
+    }
+  ]
+}

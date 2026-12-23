@@ -1,0 +1,752 @@
+{
+  "schema": "provenance-v2-per-seed",
+  "scenario": "S3_JointTrust",
+  "seed": 52,
+  "version": "1405.10.02",
+  "config_profile": "manuscript3",
+  "evidence_defaults_sha256_16": "c9c0129419626c72",
+  "substitution_policy": "warn",
+  "substitution_confidence": 0.3,
+  "total_substitutions": 6,
+  "fields_substituted": 4,
+  "substitutions_by_field": {
+    "trust_baseline.cloud": 1,
+    "trust_baseline.mec": 2,
+    "trust_baseline.radio": 1,
+    "trust_baseline.wan": 2
+  },
+  "python": "3.12.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "simulator_commit_sha": "e2350849c54e5e2b4a55dd7dba8c5da7cc57847e",
+  "package_versions": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "synthia": "1.1.0",
+    "networkx": "3.7",
+    "pgmpy": "1.1.2"
+  },
+  "extra": {
+    "effective_config": {
+      "num_devices": 1000,
+      "num_time_steps": 100,
+      "adversary_ratio": 0.15,
+      "num_mec_servers": 10,
+      "num_cloud_servers": 3,
+      "num_wan_networks": 15,
+      "trust_threshold": 0.5394858792977894,
+      "quarantine_threshold": 3,
+      "quick_mode": false,
+      "sophisticated_attack_config": {
+        "base_attack_intensity": 0.015,
+        "attack_probability": 0.04,
+        "mimicry_rate": 0.005,
+        "attack_intensity": 0.015,
+        "trust_update_magnitude": 0.02,
+        "positive_reinforcement": 0.01,
+        "decay_rate": 0.002,
+        "clustering_effect": 0.4,
+        "adaptive_sybil": {
+          "adaptation_rate": 0.1,
+          "identity_switch_interval": 8,
+          "trust_boost_amount": 0.15,
+          "boost_variation": [
+            1.0,
+            1.5
+          ]
+        },
+        "contextual_bad_mouthing": {
+          "target_selection_strategy": "high_centrality",
+          "attack_timing_strategy": "opportunistic",
+          "false_rating_intensity": 0.3,
+          "centrality_threshold": 0.7,
+          "attack_opportunity_probability": 0.3
+        },
+        "stochastic_on_off": {
+          "phase_transition_probability": 0.1,
+          "base_cycle_length": 20,
+          "good_behavior_boost": 0.05,
+          "bad_behavior_penalty": 0.03,
+          "network_stress_factor": 0.1
+        },
+        "reputation_hijacking": {
+          "hijacking_success_rate": 0.3,
+          "identity_steal_probability": 0.1,
+          "reputation_transfer_factor": 0.2,
+          "target_trust_threshold": 0.7
+        }
+      },
+      "trust_initialization_config": {
+        "normal_trust": {
+          "distribution": "beta",
+          "alpha": 2.0,
+          "beta": 1.0,
+          "scale_factor": 0.4,
+          "offset": 0.2,
+          "range": [
+            0.2,
+            0.6
+          ],
+          "description": "Normal devices: Beta(2,1) * 0.4 + 0.2 \u2192 [0.2, 0.6]"
+        },
+        "adversary_trust": {
+          "distribution": "beta",
+          "alpha": 1.5,
+          "beta": 2.0,
+          "scale_factor": 0.5,
+          "offset": 0.15,
+          "range": [
+            0.15,
+            0.65
+          ],
+          "description": "Adversaries: Beta(1.5,2) * 0.5 + 0.15 \u2192 [0.15, 0.65]"
+        },
+        "convergence": {
+          "normal_target_range": [
+            0.5,
+            0.7
+          ],
+          "convergence_factor": 0.003,
+          "adversary_decline_range": [
+            0.001,
+            0.003
+          ],
+          "adversary_decline_threshold": 0.3
+        }
+      },
+      "detection_algorithm_config": {
+        "target_detection_rate": 0.05,
+        "calibrate_thresholds": true,
+        "feature_toggles": {
+          "two_stage_detection_enabled": true,
+          "simple_threshold_enabled": false,
+          "simple_threshold_percentile": 75.0,
+          "simple_threshold_clip_sigma_low": 0.5,
+          "simple_threshold_clip_sigma_high": 3.0
+        },
+        "trust_deviation": {
+          "sigma_multiplier": 1.8,
+          "sigma_width_factor": 1.8
+        },
+        "variance_anomaly": {
+          "sigma_multiplier": 1.6,
+          "sigma_width_factor": 1.8
+        },
+        "trust_trend": {
+          "percentile": 10,
+          "sigma_width_factor": 1.8
+        },
+        "peer_isolation": {
+          "sigma_multiplier": 2.0,
+          "sigma_width_factor": 1.5
+        },
+        "detection_weights": {
+          "trust_deviation": 0.23,
+          "variance_anomaly": 0.27,
+          "trust_trend": 0.38,
+          "peer_isolation": 0.12,
+          "hv_divergence_level": 0.0,
+          "hv_divergence_trend": 0.0,
+          "hv_slope_mismatch": 0.0,
+          "hv_correlation_gap": 0.0,
+          "layer_weighted_isolation": 0.0
+        },
+        "scenario_overrides": {
+          "S3": {
+            "detection_weights": {
+              "trust_deviation": 0.12,
+              "variance_anomaly": 0.12,
+              "trust_trend": 0.15,
+              "peer_isolation": 0.08,
+              "hv_divergence_level": 0.18,
+              "hv_divergence_trend": 0.08,
+              "hv_slope_mismatch": 0.08,
+              "hv_correlation_gap": 0.09,
+              "layer_weighted_isolation": 0.1
+            }
+          },
+          "S4": {
+            "detection_weights": {
+              "trust_deviation": 0.3,
+              "variance_anomaly": 0.18,
+              "trust_trend": 0.15,
+              "peer_isolation": 0.1,
+              "hv_divergence_level": 0.1,
+              "hv_divergence_trend": 0.05,
+              "hv_slope_mismatch": 0.0,
+              "hv_correlation_gap": 0.0,
+              "layer_weighted_isolation": 0.07,
+              "coordination": 0.025,
+              "variance_signature": 0.025
+            },
+            "threshold_bounds": {
+              "min_percentile": 83.0,
+              "max_percentile": 90.0
+            },
+            "graph_based_enabled": true,
+            "graph_source_weight": 0.75,
+            "graph_trust_weight": 0.65,
+            "attack_aware_weights": {
+              "attack_victim": 0.15,
+              "temporal_correlation": 0.12,
+              "source_attribution": 0.18,
+              "behavioral_intent": 0.15
+            },
+            "two_stage_detection": {
+              "enabled": true,
+              "victim_percentile": 88,
+              "temporal_percentile": 83,
+              "attribution_percentile": 10,
+              "victim_reduction_factor": 0.1
+            }
+          }
+        }
+      },
+      "copula_config": {
+        "copula_type": "Gaussian",
+        "copula_rank_correlation": 0.3,
+        "copula_sample_size": 1000,
+        "copula_random_seed": 42,
+        "device_trust": {
+          "distribution": "Beta",
+          "alpha": 2.0,
+          "beta": 1.0,
+          "scale_min": 0.3,
+          "scale_max": 0.9,
+          "description": "Device Trust: Beta(\u03b1=2, \u03b2=1) \u2192 [0.3, 0.9]"
+        },
+        "device_latency": {
+          "distribution": "LogNormal",
+          "mu": 3.5,
+          "sigma": 0.8,
+          "clip_min": 10,
+          "clip_max": 200,
+          "description": "Latency: Log-Normal(\u03bc=3.5, \u03c3=0.8) \u2192 [10, 200] ms"
+        },
+        "device_reliability": {
+          "distribution": "Normal",
+          "mu": 0.8,
+          "sigma": 0.1,
+          "clip_min": 0.5,
+          "clip_max": 1.0,
+          "description": "Reliability: Normal(\u03bc=0.8, \u03c3=0.1) \u2192 [0.5, 1.0]"
+        },
+        "device_signal_strength": {
+          "distribution": "Normal",
+          "mu": -70,
+          "sigma": 10,
+          "clip_min": -90,
+          "clip_max": -40,
+          "description": "Signal Strength: Normal(\u03bc=-70, \u03c3=10) \u2192 dBm"
+        },
+        "mec_processing": {
+          "distribution": "LogNormal",
+          "sigma": 0.8,
+          "scale": 30,
+          "clip_min": 5,
+          "clip_max": 100,
+          "description": "MEC Processing: Log-Normal(s=0.8, scale=30) \u2192 ms"
+        },
+        "cloud_processing": {
+          "distribution": "LogNormal",
+          "sigma": 1.1,
+          "scale": 300,
+          "clip_min": 50,
+          "clip_max": 1000,
+          "description": "Cloud Processing: Log-Normal(s=1.1, scale=300) \u2192 ms"
+        },
+        "cloud_reliability": {
+          "distribution": "Normal",
+          "mu": 0.95,
+          "sigma": 0.03,
+          "clip_min": 0.85,
+          "clip_max": 0.99,
+          "description": "Cloud Reliability: Normal(\u03bc=0.95, \u03c3=0.03)"
+        },
+        "wan_trust": {
+          "distribution": "Uniform",
+          "min": 0.75,
+          "max": 0.85,
+          "description": "SD-WAN Trust: Uniform[0.75, 0.85]"
+        },
+        "wan_latency": {
+          "distribution": "Uniform",
+          "min": 5,
+          "max": 20,
+          "description": "WAN Latency: Uniform[5, 20] ms"
+        },
+        "radio_bandwidth": {
+          "distribution": "Uniform",
+          "min": 10,
+          "max": 100,
+          "description": "Radio Bandwidth: Uniform[10, 100] Mbps"
+        },
+        "signal_to_noise": {
+          "distribution": "Normal",
+          "mu": 30,
+          "sigma": 5,
+          "clip_min": 15,
+          "clip_max": 45,
+          "description": "Signal-to-Noise: Normal(\u03bc=30, \u03c3=5) dB"
+        },
+        "trust_evolution": {
+          "use_copula_variations": true,
+          "remove_sinusoidal_functions": true,
+          "remove_artificial_noise": true,
+          "base_interaction_probability": 0.3,
+          "trust_update_magnitude": 0.12,
+          "positive_reinforcement_rate": 0.01,
+          "decay_rate": 0.002,
+          "clustering_effect": 0.4,
+          "temporal_variation_std": 0.008,
+          "component_variation_factors": {
+            "device": 1.0,
+            "mec": 0.8,
+            "cloud": 0.3,
+            "radio": 1.5,
+            "wan": 0.6
+          },
+          "description": "Trust evolution based on copula-generated realistic variations"
+        },
+        "adversary_behavior": {
+          "attack_intensity": 0.6,
+          "attack_probability": 0.15,
+          "decline_rate": 0.1,
+          "stealth_factor_range": [
+            0.3,
+            0.8
+          ],
+          "attack_capability_range": [
+            0.6,
+            0.9
+          ],
+          "description": "Adversary behavior based on copula-generated characteristics"
+        },
+        "infrastructure_degradation": {
+          "failure_start_step": 25,
+          "degradation_rate": 0.05,
+          "exponential_decay_factor": 20,
+          "qos_degradation_factor": 0.3,
+          "description": "Infrastructure degradation based on realistic failure patterns"
+        },
+        "validation": {
+          "statistical_tests": [
+            "ks_test",
+            "anderson_darling",
+            "shapiro_wilk"
+          ],
+          "correlation_threshold": 0.05,
+          "realism_metrics": [
+            "distribution_fit",
+            "correlation_structure",
+            "temporal_consistency"
+          ],
+          "description": "Validation metrics for copula-generated data realism"
+        }
+      }
+    },
+    "input_data_sha256": {
+      "device_data_sha256": "a54efb4bbd5e157b8ccc689baa38df0017a156f73787501f27bbde03719bd6da",
+      "infrastructure_data_sha256": "431d9482112536f9a66913b3e72218605bf520e78a0dc39debcb5dca95647bff"
+    },
+    "failure_schedule": [
+      {
+        "layer": "MEC",
+        "id": "MEC-1",
+        "step": 25
+      },
+      {
+        "layer": "MEC",
+        "id": "MEC-2",
+        "step": 40
+      },
+      {
+        "layer": "Radio",
+        "id": "Radio-1",
+        "step": 50
+      },
+      {
+        "layer": "Cloud",
+        "id": "Cloud-1",
+        "step": 55
+      },
+      {
+        "layer": "WAN",
+        "id": "WAN-1",
+        "step": 65
+      },
+      {
+        "layer": "WAN",
+        "id": "WAN-2",
+        "step": 70
+      }
+    ],
+    "output_sha256": {
+      "analysis": null
+    }
+  },
+  "effective_config": {
+    "num_devices": 1000,
+    "num_time_steps": 100,
+    "adversary_ratio": 0.15,
+    "num_mec_servers": 10,
+    "num_cloud_servers": 3,
+    "num_wan_networks": 15,
+    "trust_threshold": 0.5394858792977894,
+    "quarantine_threshold": 3,
+    "quick_mode": false,
+    "sophisticated_attack_config": {
+      "base_attack_intensity": 0.015,
+      "attack_probability": 0.04,
+      "mimicry_rate": 0.005,
+      "attack_intensity": 0.015,
+      "trust_update_magnitude": 0.02,
+      "positive_reinforcement": 0.01,
+      "decay_rate": 0.002,
+      "clustering_effect": 0.4,
+      "adaptive_sybil": {
+        "adaptation_rate": 0.1,
+        "identity_switch_interval": 8,
+        "trust_boost_amount": 0.15,
+        "boost_variation": [
+          1.0,
+          1.5
+        ]
+      },
+      "contextual_bad_mouthing": {
+        "target_selection_strategy": "high_centrality",
+        "attack_timing_strategy": "opportunistic",
+        "false_rating_intensity": 0.3,
+        "centrality_threshold": 0.7,
+        "attack_opportunity_probability": 0.3
+      },
+      "stochastic_on_off": {
+        "phase_transition_probability": 0.1,
+        "base_cycle_length": 20,
+        "good_behavior_boost": 0.05,
+        "bad_behavior_penalty": 0.03,
+        "network_stress_factor": 0.1
+      },
+      "reputation_hijacking": {
+        "hijacking_success_rate": 0.3,
+        "identity_steal_probability": 0.1,
+        "reputation_transfer_factor": 0.2,
+        "target_trust_threshold": 0.7
+      }
+    },
+    "trust_initialization_config": {
+      "normal_trust": {
+        "distribution": "beta",
+        "alpha": 2.0,
+        "beta": 1.0,
+        "scale_factor": 0.4,
+        "offset": 0.2,
+        "range": [
+          0.2,
+          0.6
+        ],
+        "description": "Normal devices: Beta(2,1) * 0.4 + 0.2 \u2192 [0.2, 0.6]"
+      },
+      "adversary_trust": {
+        "distribution": "beta",
+        "alpha": 1.5,
+        "beta": 2.0,
+        "scale_factor": 0.5,
+        "offset": 0.15,
+        "range": [
+          0.15,
+          0.65
+        ],
+        "description": "Adversaries: Beta(1.5,2) * 0.5 + 0.15 \u2192 [0.15, 0.65]"
+      },
+      "convergence": {
+        "normal_target_range": [
+          0.5,
+          0.7
+        ],
+        "convergence_factor": 0.003,
+        "adversary_decline_range": [
+          0.001,
+          0.003
+        ],
+        "adversary_decline_threshold": 0.3
+      }
+    },
+    "detection_algorithm_config": {
+      "target_detection_rate": 0.05,
+      "calibrate_thresholds": true,
+      "feature_toggles": {
+        "two_stage_detection_enabled": true,
+        "simple_threshold_enabled": false,
+        "simple_threshold_percentile": 75.0,
+        "simple_threshold_clip_sigma_low": 0.5,
+        "simple_threshold_clip_sigma_high": 3.0
+      },
+      "trust_deviation": {
+        "sigma_multiplier": 1.8,
+        "sigma_width_factor": 1.8
+      },
+      "variance_anomaly": {
+        "sigma_multiplier": 1.6,
+        "sigma_width_factor": 1.8
+      },
+      "trust_trend": {
+        "percentile": 10,
+        "sigma_width_factor": 1.8
+      },
+      "peer_isolation": {
+        "sigma_multiplier": 2.0,
+        "sigma_width_factor": 1.5
+      },
+      "detection_weights": {
+        "trust_deviation": 0.23,
+        "variance_anomaly": 0.27,
+        "trust_trend": 0.38,
+        "peer_isolation": 0.12,
+        "hv_divergence_level": 0.0,
+        "hv_divergence_trend": 0.0,
+        "hv_slope_mismatch": 0.0,
+        "hv_correlation_gap": 0.0,
+        "layer_weighted_isolation": 0.0
+      },
+      "scenario_overrides": {
+        "S3": {
+          "detection_weights": {
+            "trust_deviation": 0.12,
+            "variance_anomaly": 0.12,
+            "trust_trend": 0.15,
+            "peer_isolation": 0.08,
+            "hv_divergence_level": 0.18,
+            "hv_divergence_trend": 0.08,
+            "hv_slope_mismatch": 0.08,
+            "hv_correlation_gap": 0.09,
+            "layer_weighted_isolation": 0.1
+          }
+        },
+        "S4": {
+          "detection_weights": {
+            "trust_deviation": 0.3,
+            "variance_anomaly": 0.18,
+            "trust_trend": 0.15,
+            "peer_isolation": 0.1,
+            "hv_divergence_level": 0.1,
+            "hv_divergence_trend": 0.05,
+            "hv_slope_mismatch": 0.0,
+            "hv_correlation_gap": 0.0,
+            "layer_weighted_isolation": 0.07,
+            "coordination": 0.025,
+            "variance_signature": 0.025
+          },
+          "threshold_bounds": {
+            "min_percentile": 83.0,
+            "max_percentile": 90.0
+          },
+          "graph_based_enabled": true,
+          "graph_source_weight": 0.75,
+          "graph_trust_weight": 0.65,
+          "attack_aware_weights": {
+            "attack_victim": 0.15,
+            "temporal_correlation": 0.12,
+            "source_attribution": 0.18,
+            "behavioral_intent": 0.15
+          },
+          "two_stage_detection": {
+            "enabled": true,
+            "victim_percentile": 88,
+            "temporal_percentile": 83,
+            "attribution_percentile": 10,
+            "victim_reduction_factor": 0.1
+          }
+        }
+      }
+    },
+    "copula_config": {
+      "copula_type": "Gaussian",
+      "copula_rank_correlation": 0.3,
+      "copula_sample_size": 1000,
+      "copula_random_seed": 42,
+      "device_trust": {
+        "distribution": "Beta",
+        "alpha": 2.0,
+        "beta": 1.0,
+        "scale_min": 0.3,
+        "scale_max": 0.9,
+        "description": "Device Trust: Beta(\u03b1=2, \u03b2=1) \u2192 [0.3, 0.9]"
+      },
+      "device_latency": {
+        "distribution": "LogNormal",
+        "mu": 3.5,
+        "sigma": 0.8,
+        "clip_min": 10,
+        "clip_max": 200,
+        "description": "Latency: Log-Normal(\u03bc=3.5, \u03c3=0.8) \u2192 [10, 200] ms"
+      },
+      "device_reliability": {
+        "distribution": "Normal",
+        "mu": 0.8,
+        "sigma": 0.1,
+        "clip_min": 0.5,
+        "clip_max": 1.0,
+        "description": "Reliability: Normal(\u03bc=0.8, \u03c3=0.1) \u2192 [0.5, 1.0]"
+      },
+      "device_signal_strength": {
+        "distribution": "Normal",
+        "mu": -70,
+        "sigma": 10,
+        "clip_min": -90,
+        "clip_max": -40,
+        "description": "Signal Strength: Normal(\u03bc=-70, \u03c3=10) \u2192 dBm"
+      },
+      "mec_processing": {
+        "distribution": "LogNormal",
+        "sigma": 0.8,
+        "scale": 30,
+        "clip_min": 5,
+        "clip_max": 100,
+        "description": "MEC Processing: Log-Normal(s=0.8, scale=30) \u2192 ms"
+      },
+      "cloud_processing": {
+        "distribution": "LogNormal",
+        "sigma": 1.1,
+        "scale": 300,
+        "clip_min": 50,
+        "clip_max": 1000,
+        "description": "Cloud Processing: Log-Normal(s=1.1, scale=300) \u2192 ms"
+      },
+      "cloud_reliability": {
+        "distribution": "Normal",
+        "mu": 0.95,
+        "sigma": 0.03,
+        "clip_min": 0.85,
+        "clip_max": 0.99,
+        "description": "Cloud Reliability: Normal(\u03bc=0.95, \u03c3=0.03)"
+      },
+      "wan_trust": {
+        "distribution": "Uniform",
+        "min": 0.75,
+        "max": 0.85,
+        "description": "SD-WAN Trust: Uniform[0.75, 0.85]"
+      },
+      "wan_latency": {
+        "distribution": "Uniform",
+        "min": 5,
+        "max": 20,
+        "description": "WAN Latency: Uniform[5, 20] ms"
+      },
+      "radio_bandwidth": {
+        "distribution": "Uniform",
+        "min": 10,
+        "max": 100,
+        "description": "Radio Bandwidth: Uniform[10, 100] Mbps"
+      },
+      "signal_to_noise": {
+        "distribution": "Normal",
+        "mu": 30,
+        "sigma": 5,
+        "clip_min": 15,
+        "clip_max": 45,
+        "description": "Signal-to-Noise: Normal(\u03bc=30, \u03c3=5) dB"
+      },
+      "trust_evolution": {
+        "use_copula_variations": true,
+        "remove_sinusoidal_functions": true,
+        "remove_artificial_noise": true,
+        "base_interaction_probability": 0.3,
+        "trust_update_magnitude": 0.12,
+        "positive_reinforcement_rate": 0.01,
+        "decay_rate": 0.002,
+        "clustering_effect": 0.4,
+        "temporal_variation_std": 0.008,
+        "component_variation_factors": {
+          "device": 1.0,
+          "mec": 0.8,
+          "cloud": 0.3,
+          "radio": 1.5,
+          "wan": 0.6
+        },
+        "description": "Trust evolution based on copula-generated realistic variations"
+      },
+      "adversary_behavior": {
+        "attack_intensity": 0.6,
+        "attack_probability": 0.15,
+        "decline_rate": 0.1,
+        "stealth_factor_range": [
+          0.3,
+          0.8
+        ],
+        "attack_capability_range": [
+          0.6,
+          0.9
+        ],
+        "description": "Adversary behavior based on copula-generated characteristics"
+      },
+      "infrastructure_degradation": {
+        "failure_start_step": 25,
+        "degradation_rate": 0.05,
+        "exponential_decay_factor": 20,
+        "qos_degradation_factor": 0.3,
+        "description": "Infrastructure degradation based on realistic failure patterns"
+      },
+      "validation": {
+        "statistical_tests": [
+          "ks_test",
+          "anderson_darling",
+          "shapiro_wilk"
+        ],
+        "correlation_threshold": 0.05,
+        "realism_metrics": [
+          "distribution_fit",
+          "correlation_structure",
+          "temporal_consistency"
+        ],
+        "description": "Validation metrics for copula-generated data realism"
+      }
+    }
+  },
+  "input_data_sha256": {
+    "device_data_sha256": "a54efb4bbd5e157b8ccc689baa38df0017a156f73787501f27bbde03719bd6da",
+    "infrastructure_data_sha256": "431d9482112536f9a66913b3e72218605bf520e78a0dc39debcb5dca95647bff"
+  },
+  "failure_schedule": [
+    {
+      "layer": "MEC",
+      "id": "MEC-1",
+      "step": 25
+    },
+    {
+      "layer": "MEC",
+      "id": "MEC-2",
+      "step": 40
+    },
+    {
+      "layer": "Radio",
+      "id": "Radio-1",
+      "step": 50
+    },
+    {
+      "layer": "Cloud",
+      "id": "Cloud-1",
+      "step": 55
+    },
+    {
+      "layer": "WAN",
+      "id": "WAN-1",
+      "step": 65
+    },
+    {
+      "layer": "WAN",
+      "id": "WAN-2",
+      "step": 70
+    }
+  ],
+  "output_sha256": {
+    "analysis": null
+  },
+  "crf_node_potential_fields": {
+    "device.reliability": "unused",
+    "device.protocol_compliance": "unused",
+    "device.result_correctness": "unused",
+    "device.task_success_given_delivery": "unused",
+    "device.output_integrity": "unused"
+  }
+}
