@@ -14,7 +14,7 @@ Reproducible implementation and released results for the trust modeling manuscri
 >
 > **Citation:** see [CITATION.cff](./CITATION.cff).
 
-**Released version:** `05.09.11` (corresponds to manuscript results from 05.09.11)
+**Released results:** 30 seeds per scenario (S1/S2/S3 authoritative run set; S5/S6 included)
 **Scenarios:** S1 HorizontalTrust, S2 VerticalTrust, S3 JointTrust, S5 Locality, S6 Recovery
 
 ---
@@ -36,17 +36,16 @@ iot-hybrid-trust-simulation/
 │   ├── verify_evidence_defaults.py
 │   └── smoke_scenarios.py
 ├── data/
-│   ├── input/v10/           # Frozen representative inputs (see §4)
-│   ├── diagnostics/         # Input-data diagnostics
-│   ├── validation/          # Model-validation outputs
+│   ├── input/
+│   │   ├── examples/         # Frozen representative inputs (see §4)
+│   │   └── diagnostics/      # Frozen input diagnostics (S2)
+│   ├── diagnostics/          # Input-data diagnostics
+│   ├── validation/           # Model-validation outputs
 │   └── results/
-│       ├── tables/05.09.11/   # Aggregate statistics (LaTeX macros, CSV)
-│       ├── S1_HorizontalOnly/05.09.11/
-│       ├── S2_VerticalOnly/05.09.11/
-│       ├── S3_JointTrust/05.09.11/
-│       ├── S5_Locality/05.09.11/
-│       ├── S6_Recovery/05.09.11/
-│       └── smoke-<date>/      # Smoke test results (gitignored, not for publication)
+│       ├── per_seed/         # Per-seed 30-seed results (S1/S2/S3 + config_snapshot)
+│       ├── tables/           # Aggregate statistics (LaTeX macros, CSV)
+│       ├── runs/             # Batch provenance manifests
+│       └── README.md
 ├── figures/                 # Manuscript-referenced figures
 ├── tools/
 │   └── freeze_inputs.py     # Materialises inputs for one scenario/seed
@@ -99,10 +98,9 @@ This runs the JointTrust scenario (S3) with 50 devices and 20 time steps.
 python src/run_all_scenarios_custom.py \
     --profile balanced \
     --scenarios S1,S2,S3,S5,S6 \
-    --seeds-per-scenario 10 \
+    --seeds-per-scenario 30 \
     --workers 4 \
-    --mode full \
-    --version-tag 05.09.11
+    --mode full
 ```
 
 ### Verify configuration
@@ -121,9 +119,10 @@ python src/smoke_scenarios.py
 
 ### Export LaTeX tables from results
 
-```bash
-python src/analysis/utils/export_latex_tables.py --version 05.09.11
-```
+Exported summary tables and LaTeX macros are published directly under
+`data/results/tables/` (`summary_S1..S3.csv`, `macros_*.tex`,
+`aggregate_30seed_computed.json`); no separate export step is required to
+consume the released results.
 
 ---
 
@@ -131,7 +130,7 @@ python src/analysis/utils/export_latex_tables.py --version 05.09.11
 
 The batch runner generates inputs from a seed. The companion `iot-trust-data-generator` package provides the synthetic data generation.
 
-Frozen input snapshots for audit are in `data/input/v10/`:
+Frozen representative input snapshots for audit are in `data/input/examples/`:
 
 | File | Scenario | Seed |
 |---|---|---|
@@ -142,7 +141,7 @@ Frozen input snapshots for audit are in `data/input/v10/`:
 To materialize new frozen inputs:
 
 ```bash
-python tools/freeze_inputs.py --scenario S3 --seed 21 --out data/input/v10
+python tools/freeze_inputs.py --scenario S3 --seed 21 --out data/input/examples
 ```
 
 Device-level variables are produced by a Gaussian copula with a fixed dependence matrix and inverse-CDF marginal transforms. Infrastructure layer attributes are drawn from independent uniform marginals.
@@ -167,7 +166,8 @@ Every seed run writes:
 
 ## 6. Released results
 
-The `05.09.11` release includes:
+The published results include the authoritative 30-seed-per-scenario run for
+S1/S2/S3 (plus S5 Locality and S6 Recovery):
 
 - **S1 HorizontalTrust**: Malfunctioning device detection (no adversaries)
 - **S2 VerticalTrust**: Infrastructure-only with normal devices
@@ -175,7 +175,12 @@ The `05.09.11` release includes:
 - **S5 Locality**: Dependency-locality experiment
 - **S6 Recovery**: Normal → Degraded → Recovered phase
 
-Results are stored under `data/results/` as JSON and CSV. LaTeX macros for tables are in `data/results/tables/05.09.11/`.
+Per-seed results are under `data/results/per_seed/` (S1/S2/S3, each with 30
+seeds, plus `config_snapshot`); aggregate statistics and LaTeX macros are in
+`data/results/tables/`; batch provenance manifests are in `data/results/runs/`.
+The authoritative manuscript run set is the 30-seed set; a separate 10-seed
+exploratory batch (`feedback-driven-v10`) is not the source of the manuscript
+numbers.
 
 ### Release-scope cautions
 
@@ -209,7 +214,8 @@ Results are stored under `data/results/` as JSON and CSV. LaTeX macros for table
 
 - **EXECUTION_GUIDE.md** — Detailed execution instructions
 - **configs/** — Human-facing configuration profiles (manuscript3)
-- LaTeX macros for tables are in `data/results/tables/05.09.11/`
+- LaTeX macros and summary tables are in `data/results/tables/`
+- Per-seed results and aggregates are in `data/results/per_seed/` and `data/results/tables/`
 
 ---
 
@@ -217,5 +223,3 @@ Results are stored under `data/results/` as JSON and CSV. LaTeX macros for table
 
 **Sajad Pourmohseni** — [Google Scholar](https://scholar.google.com/citations?user=sleVGE4AAAAJ&hl=en) · [ResearchGate](https://www.researchgate.net/profile/Sajad-Pourmohseni) · [LinkedIn](https://www.linkedin.com/in/spurmohseni/)  
 **Ahmad Akbari Azirani**
-
-Cite the version tag `05.09.11` (corresponding to manuscript results).

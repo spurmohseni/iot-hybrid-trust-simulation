@@ -1,6 +1,7 @@
 # Manuscript 3 — Execution Guide
 
-How to reproduce the released batch (`feedback-driven-v10-20261118`) and rebuild the manuscript figures and tables.
+How to reproduce the authoritative released batch (30 seeds per scenario for
+S1/S2/S3, plus S5/S6) and rebuild the manuscript figures and tables.
 
 ## 1. Prerequisites
 
@@ -38,35 +39,39 @@ python run_simulation.py --scenario S3 --quick
 python run_all_scenarios_custom.py \
     --profile manuscript3 \
     --scenarios S1,S2,S3,S5,S6 \
-    --seeds-per-scenario 10 \
+    --seeds-per-scenario 30 \
     --workers 10 \
     --mode full \
-    --version-tag feedback-driven-v10-20261118 \
     --manuscript-filter m3
 ```
 
-Runtime is roughly 7–10 minutes on 10 workers. Outputs:
+Runtime is roughly 30–60 minutes on 10 workers. Outputs:
 
-- `../data/results/S{1,2,3,5,6}_*/<version>/` — per-seed results, schedules, provenance
+- `../data/results/per_seed/S{1,2,3}/` — per-seed results (30 seeds each) and `config_snapshot/`
+- `../data/results/tables/` — exported summary CSVs and LaTeX macros
 - `../figures/` — figures
 - `../data/diagnostics/` — input diagnostics (updated automatically)
 
 ## 4. Export tables
 
+The released summary CSVs and LaTeX macros are already published under
+`../data/results/tables/`. To regenerate them from a fresh run:
+
 ```bash
-python analysis/utils/export_latex_tables.py --version feedback-driven-v10-20261118
+python analysis/utils/export_latex_tables.py --results ../data/results --out ../data/results/tables
 ```
 
-Writes `../data/results/tables/<version>/` (CSV only) and updates the figure version used by the manuscript.
+(If `export_latex_tables.py` is not present in your checkout, the published
+`../data/results/tables/` contents are the authoritative exported results.)
 
 ## 5. Freeze inputs for inspection
 
 The batch-runner CLI does not currently accept frozen input files. `JointTrustSimulation` supports `frozen_input_dir` for S3 when constructed directly; the helper below materializes an input snapshot for inspection and does not replay one.
 
 ```bash
-python ../tools/freeze_inputs.py --scenario S3 --seed 21 --out ../data/input/v10
-python ../tools/freeze_inputs.py --scenario S1 --seed 1  --out ../data/input/v10
-python ../tools/freeze_inputs.py --scenario S2 --seed 11 --out ../data/input/v10
+python ../tools/freeze_inputs.py --scenario S3 --seed 21 --out ../data/input/examples
+python ../tools/freeze_inputs.py --scenario S1 --seed 1  --out ../data/input/examples
+python ../tools/freeze_inputs.py --scenario S2 --seed 11 --out ../data/input/examples
 ```
 
 ## 6. Compile the manuscript PDF (optional)
@@ -78,7 +83,8 @@ pdflatex main.tex
 pdflatex main.tex
 ```
 
-Run twice for cross-references. The `\figVersion` macro in `preamble.tex` selects the figure directory (`feedback-driven-v10-20261118` by default).
+Run twice for cross-references. Figures are selected by the `\figVersion` macro in
+`preamble.tex`; the published figures are under `figures/` (no version suffix).
 
 ## 6. Troubleshooting
 
