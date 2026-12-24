@@ -1,0 +1,6 @@
+comparison,mean_across_seeds,sd_across_seeds,ci95_low,ci95_high,n_seeds,pairing_level,note
+Horizontal only (T_H),0.7134921000073505,0.0033432934334137986,,,30,seed,aggregate per channel per seed; NOT device-level pairing; does not establish causation
+Vertical only (T_V),0.6323769591476895,0.005810593438784346,,,30,seed,aggregate per channel per seed; NOT device-level pairing; does not establish causation
+Joint (T_J),0.6853840700490988,0.00331196846099937,,,30,seed,aggregate per channel per seed; NOT device-level pairing; does not establish causation
+"Joint - Horizontal (paired, seed-level)",-0.028108029958251655,0.0017691697351555102,-0.02876857461883173,-0.02744748529767158,30,seed,aggregate per channel per seed; NOT device-level pairing; does not establish causation
+"Joint - Vertical (paired, seed-level)",0.05300711090140932,0.004475972416315398,0.051335942996063616,0.05467827880675502,30,seed,aggregate per channel per seed; NOT device-level pairing; does not establish causation
