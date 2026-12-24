@@ -240,12 +240,20 @@ class JointTrustSimulation:
         self.infrastructure_data = data.get("infrastructure_data") or {}
         self.service_quality_data = data.get("service_quality_data")
         self.behaviour_profiles = data.get("behaviour_profiles")
+        derived = data.get("derived") or {}
+        self.trust_relationships = derived.get("trust_relationships")
+        self.trust_timeseries = derived.get("trust_timeseries")
         if data.get("normal_indices") is not None:
-            self.normal_indices = np.asarray(data["normal_indices"], dtype=int)
+            self.normal_indices = np.asarray(data["normal_indices"], dtype=int).ravel()
         if data.get("malfunctioning_indices") is not None:
-            self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int)
+            self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int).ravel()
         if data.get("adversary_indices") is not None:
-            self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int)
+            self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int).ravel()
+        if isinstance(self.service_quality_data, dict):
+            self.service_quality_data = {
+                k: (np.asarray(v) if isinstance(v, (list, tuple)) else v)
+                for k, v in self.service_quality_data.items()
+            }
         logger.info(f"Loaded frozen S3 inputs from {path} ({len(self.device_data)} devices)")
     
     def _generate_fresh_inputs(self):

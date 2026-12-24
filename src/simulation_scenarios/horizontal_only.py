@@ -122,12 +122,34 @@ class HorizontalOnlySimulation:
         self.infrastructure_data = data.get("infrastructure_data") or {}
         self.service_quality_data = data.get("service_quality_data")
         self.behaviour_profiles = data.get("behaviour_profiles")
+        derived = data.get("derived") or {}
+        self.trust_relationships = derived.get("trust_relationships")
+        self.trust_timeseries = derived.get("trust_timeseries")
+        # If derived arrays weren't captured, rebuild them deterministically from
+        # the frozen device_data + seed (same generator configuration as generation).
+        if self.trust_relationships is None or self.trust_timeseries is None:
+            try:
+                from simulation_data.copula_data_generator import TrueCopulaDataGenerator
+                gen = TrueCopulaDataGenerator(self.config, seed=self.seed)
+                if self.trust_relationships is None:
+                    self.trust_relationships = gen.generate_horizontal_relationships(self.device_data)
+                if self.trust_timeseries is None:
+                    self.trust_timeseries = gen.generate_trust_timeseries(self.device_data, self.num_time_steps)
+                logger.info("Rebuilt derived trust structures for frozen S1 replay")
+            except Exception as exc:
+                logger.warning(f"Could not rebuild derived S1 structures: {exc}")
         if data.get("normal_indices") is not None:
             self.normal_indices = np.asarray(data["normal_indices"], dtype=int)
         if data.get("malfunctioning_indices") is not None:
             self.malfunctioning_indices = np.asarray(data["malfunctioning_indices"], dtype=int)
         if data.get("adversary_indices") is not None:
             self.adversary_indices = np.asarray(data["adversary_indices"], dtype=int)
+        # ensure QoS arrays are numpy (JSON round-trip yields lists)
+        if isinstance(self.service_quality_data, dict):
+            self.service_quality_data = {
+                k: (np.asarray(v) if isinstance(v, (list, tuple)) else v)
+                for k, v in self.service_quality_data.items()
+            }
         logger.info(f"Loaded frozen S1 inputs from {path} ({len(self.device_data)} devices)")
 
     def generate_synthetic_data(self):

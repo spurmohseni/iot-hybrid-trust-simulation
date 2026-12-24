@@ -411,7 +411,7 @@ docs/images/<scenario>/manuscript/fig3_path_signature_trust_composition.png
 
 **Important:** These are **ideal model expectations**, not measurements from a calibrated run. Use them for model illustration, not for the manuscript's empirical claims.
 
-### 10.2 Real-result figures (last experiment)
+### 10.2 Historical real-result figures (05.08.18)
 
 **Script:** `visualization/generate_result_figures.py`
 
@@ -430,7 +430,7 @@ docs/images/S1_HorizontalOnly/results/fig3_result_behaviour_summary.png
 docs/images/S4_Adversarial/results/fig3_result_behaviour_detection_summary.png
 ```
 
-**Data sources for the current `05.08.18` run:**
+**Data sources for the historical `05.08.18` run:**
 
 | Scenario | Per-device data used | Notes |
 |---|---|---|
@@ -441,14 +441,32 @@ docs/images/S4_Adversarial/results/fig3_result_behaviour_detection_summary.png
 
 **Important run caveats:**
 
-- The `05.08.18` run is a **partial test run**, not the 30/31-seed publication design. S1/S3 have 5 seeds, S2 has 10, S4 has 5; S5/S6 are zero-byte.
-- The `results/tables/05.08.18/summary_S3.csv` has an unresolved aggregation anomaly: its `n` and headline values do not match the per-seed JSONs. Use the seed-level metrics or regenerate the summary from the seed files; do not cite the anomalous summary values.
+- The `05.08.18` run is a **partial historical test run**, not the later `05.09.11` batch. S1/S3 have 5 seeds, S2 has 10, S4 has 5; S5/S6 are zero-byte.
+- The `results/tables/05.08.18/summary_S3.csv` reports `n=433` and values `T_H=0.8095`, `T_V=0.5612`, `T_J=0.7516`. This does not match the 5 seed JSONs (`T_H=0.8143`, `T_V=0.6491`, `T_J=0.7758`). The summary CSV has an unresolved aggregation anomaly; use the seed-level metrics or regenerate the summary from the seed files.
 - The real-result figures use seed 11 for S3 per-device path/component analysis. They are **illustrative of the real run**, not a full-seed aggregate. The figure context line reports the 5-seed aggregate for the headline means.
 
-### 10.3 Which figures to use
+### 10.3 Current 05.09.11 S2 actual-data companion
+
+**Script:** `visualization/generate_actual_s2_trust_correlation.py`
+
+```powershell
+python visualization/generate_actual_s2_trust_correlation.py --version 05.09.11
+```
+
+**Output:** `docs/images/05.09.11/S2_VerticalOnly/heatmap/trust_correlation_block_mean.png`
+
+This plot is generated from the saved S2 device-trust trajectory and the matching `analysis_seed` exposure map. For `05.09.11`, the trace matches seed 31 by its exact final mean; it contains 100 observations for 1,000 normal devices. The two groups are devices with no scheduled-failure exposure and devices exposed to one or more scheduled failures. The figure also shows the representative-seed trust trajectories and scheduled failure markers.
+
+**Comparison warning:** This actual heatmap has two scheduled-exposure groups; `trust_correlation_block_mean_ideal.png` has six device-class/path-class groups (normal, malfunctioning, adversary crossed with normal or failed path) and comes from a formal model population. Thus the grouping and population differ, and the heatmap cells are not directly comparable. The actual values are all near 0.98-0.99, while the ideal figure includes negative cross-path cells and approximately 0.85 within failed-path cells. Do not alter the actual color values to make the pictures look alike; a valid direct comparison requires regenerating the ideal/model baseline for the same all-normal cohort and matching group definition.
+
+**Limits:** This is a descriptive, representative-seed view, not a 30-seed device-level estimate. The S2/S3 `analysis_seed` files currently embed `version="unknown"`; the generator reports that limitation and verifies the join using scenario, seed, and exact trace-summary match. Do not interpret the high correlations by themselves as model effectiveness.
+
+The five S2 figures under `docs/images/05.09.11/S2_VerticalOnly/hierarchical/` were generated from the ideal/model population and predate the `05.09.11` run. They are not actual-run figures. The standalone `generate_result_figures.py` also remains tied to `05.08.18` seed defaults and titles; do not use it for `05.09.11` until it accepts the current seed ranges and labels the selected version accurately.
+
+### 10.4 Which figures to use
 
 - For **model explanation**: use the ideal figures (`docs/images/figures` and `docs/images/<scenario>/manuscript`).
-- For **empirical results**: use the real-result figures (`docs/images/<scenario>/results`), after the frozen full run replaces `05.08.18`.
+- For **empirical results**: use verified `05.09.11` versioned figures and aggregate tables. The actual S2 companion is representative-seed only; the S3 infrastructure-device divergence panel is stale/blocked pending component-trace recovery.
 - Do not mix ideal and real values in the same panel or caption.
 
 ---
@@ -458,11 +476,11 @@ docs/images/S4_Adversarial/results/fig3_result_behaviour_detection_summary.png
 | Scenario | Question | Main figures | What to annotate |
 |---|---|---|---|
 | S1 | Behaviour-only; healthy infrastructure | Fig. 1; Fig. 2; Fig. 3 | All infrastructure effects zero; `T_H` separates normal vs malfunctioning/adversary. |
-| S2 | Infrastructure-only; all devices normal | Fig. 2; Fig. 3 | `MEC-0`, `WAN-0`; no device-class effect; `T_V` drop. |
+| S2 | Infrastructure-only; all devices normal | Fig. 2; Fig. 3; actual-data correlation companion | Six scheduled events across MEC, radio, cloud, and WAN; group by actual failure-path exposure; report representative-seed and 30-seed quantities separately. |
 | S3 | Matched device + infrastructure conditions | Fig. 1; Fig. 2; Fig. 3 | `RAD0`, `MEC0`, `WAN0`, combinations; `T_H` vs `T_V` separation. |
 | S4 | Adversarial extension | Fig. 2; Fig. 3 | Adversary groups; infrastructure effect independent of behavioural class. |
 | S5 | Dependency locality | Optional Fig. S1 | Exposed vs matched unexposed paths. |
-| S6 | Recovery | Optional Fig. S1 | Return to baseline after component recovery. |
+| S6 | Controlled restoration check | Optional Fig. S1 | Compare normal/degraded/restored states; do not describe the modeled restoration as automatic recovery. |
 
 ---
 
@@ -470,11 +488,11 @@ docs/images/S4_Adversarial/results/fig3_result_behaviour_detection_summary.png
 
 Use these as a starting point; adjust to the final run values.
 
-**Figure 1.** Service-scoped trust architecture and computation pipeline. (a) The TMS is the sole trust authority; devices and Radio/MEC/WAN/Cloud_Runtime are assessed resources. (b) The vertical assessment uses a service-specific dependency graph; WAN is included only when the service binding requires it. (c) Horizontal behavioural trust `T_H` is estimated by a CRF, vertical service trust `T_V` by a factor graph, and the operational composite `T_J = βT_H + (1−β)T_V`.
+**Figure 1.** Service-scoped trust architecture and computation pipeline. (a) The TMS is the sole trust authority; devices and Radio/MEC/WAN/Cloud_Runtime are assessed resources. (b) The vertical assessment uses a service-specific dependency graph; WAN is included only when the service binding requires it. (c) Horizontal behavioural trust `T_H` is estimated by a CRF and vertical service trust `T_V` by a factor graph. Name the fusion rule used in the figure: the ideal formal-model generator uses a weighted sum, whereas the `05.09.11` S3 run uses harmonic fusion with declared weights 0.767/0.233.
 
-**Figure 2.** Infrastructure health, path exposure, and component-level effects. (a) Bipartite exposure of device/path groups to infrastructure components; node color is component state. (b) Mean effect on `T_J` of restoring each component alone, by device/path group. (c) Mean effect of restoring all non-healthy components on each service-path signature. Effects are model-derived and use the AND/bottleneck requirement factor.
+**Figure 2 (ideal model figure).** Infrastructure health, path exposure, and component-level effects. (a) Bipartite exposure of device/path groups to infrastructure components; node color is component state. (b) Mean effect on `T_J` of restoring each component alone, by device/path group. (c) Mean effect of restoring all non-healthy components on each service-path signature. Effects are model-derived and use the AND/bottleneck requirement factor; do not caption as measured `05.09.11` effects.
 
-**Figure 3.** Path-signature trust composition, distribution, and component effects. (a) `T_J` decomposed into horizontal behavioural and vertical infrastructure contributions, with the failed/degraded components named on the x-axis. (b) Per-device `T_J` distribution by path signature; red dot = mean. (c) Single-component restoration effects within each signature.
+**Figure 3 (ideal model figure).** Path-signature trust composition, distribution, and component effects. (a) `T_J` decomposed into horizontal behavioural and vertical infrastructure contributions, with the failed/degraded components named on the x-axis. (b) Per-device `T_J` distribution by path signature; red dot = mean. (c) Single-component restoration effects within each signature. The current generator's decomposition uses weighted-sum fusion; a harmonic-aware actual-run counterpart is still needed before using this as an empirical M3 figure.
 
 ---
 

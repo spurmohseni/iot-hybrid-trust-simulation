@@ -59,8 +59,14 @@ def freeze_payload(
     normal_indices: Any = None,
     malfunctioning_indices: Any = None,
     adversary_indices: Any = None,
+    derived: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Build a frozen-input payload from a constructed scenario's inputs."""
+    """Build a frozen-input payload from a constructed scenario's inputs.
+
+    ``derived`` can carry scenario-specific computed arrays the trust
+    computation consumes (e.g. S1 ``trust_relationships``/``trust_timeseries``)
+    so a replay reproduces them exactly instead of re-deriving them.
+    """
     payload: Dict[str, Any] = {
         "scenario": scenario,
         "seed": int(seed),
@@ -75,6 +81,8 @@ def freeze_payload(
         "malfunctioning_indices": _to_jsonable(malfunctioning_indices) if malfunctioning_indices is not None else None,
         "adversary_indices": _to_jsonable(adversary_indices) if adversary_indices is not None else None,
     }
+    if derived:
+        payload["derived"] = _to_jsonable(derived)
     payload["input_sha256"] = _sha256_obj(payload)
     return payload
 
