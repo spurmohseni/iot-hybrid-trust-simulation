@@ -202,11 +202,13 @@ numbers.
 ## 8. Limitations
 
 1. Synthetic data only; no real IoT trace for empirical equivalence validation.
-2. Infrastructure attributes use independent uniform marginals, not copula-config distributions.
-3. Batch runner regenerates inputs from seed; frozen-input constructor not exposed by batch CLI.
-4. Per-scenario `provenance.json` retains only the last seed's manifest.
-5. `LEARN_CRF` is off; horizontal channel is not a trained CRF.
-6. Manuscript 3 does not evaluate adversary detection.
+2. Infrastructure attributes use independent uniform marginals, not copula-config distributions (documented; a defect only if copula-distributed infrastructure is essential — then rerun).
+3. Frozen-input replay is implemented (`--frozen-input-dir`; verified S2/S3 reproduce exactly from frozen inputs and S1 within reconstruction tolerance of derived structures) but still needs to be exposed/documented as a clean-checkout end-to-end reproduction diff; by default the batch regenerates inputs from seed.
+4. Per-seed provenance manifests (`provenance_seed-<seed>.json`) are written per scenario and seed for the published 1405.10.02 run (commit SHA, effective config, input hashes, failure schedule, output hashes, env), plus an aggregate `provenance.json`. A persistent DOI/tag for the accepted release is still pending.
+5. `LEARN_CRF` is off; the horizontal channel is potential-based CRF scoring with fixed potentials plus a bounded update law, not a data-trained CRF.
+6. Manuscript 3 does not evaluate adversary detection (next manuscript); S1/S3 zero detection columns are non-applicable placeholders.
+7. Runtime configuration (`src/config.py` + `conf/manuscript3`) and the human-facing `configs/` copies should be verified equal; designate one authoritative source and export the effective snapshot.
+8. Generator caveats (hard-coded copula matrix, inert scalar correlation, legacy lognormal path, uniform infrastructure marginals) should be marked/removed or repaired+tested; exported inapplicable metrics are emitted as `NA` (not 0.0) when a class is absent (e.g., S2 malfunctioning averages).
 
 ---
 
