@@ -1,0 +1,13 @@
+scenario,layer,component,step,n_exposed_across_seeds,n_total_across_seeds,n_seeds,note
+S2_VerticalOnly,Cloud,,55,24180,30000,30,exposure != causation; counts are device-instances across seeds
+S2_VerticalOnly,MEC,,25,2520,30000,30,exposure != causation; counts are device-instances across seeds
+S2_VerticalOnly,MEC,,40,3150,30000,30,exposure != causation; counts are device-instances across seeds
+S2_VerticalOnly,Radio,,50,5190,30000,30,exposure != causation; counts are device-instances across seeds
+S2_VerticalOnly,WAN,,65,17820,30000,30,exposure != causation; counts are device-instances across seeds
+S2_VerticalOnly,WAN,,70,990,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,Cloud,,55,24180,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,MEC,,25,2490,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,MEC,,40,2970,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,Radio,,50,570,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,WAN,,65,17820,30000,30,exposure != causation; counts are device-instances across seeds
+S3_JointTrust,WAN,,70,900,30000,30,exposure != causation; counts are device-instances across seeds
