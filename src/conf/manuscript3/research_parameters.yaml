@@ -599,6 +599,10 @@ joint_trust_scenario:
     throughput_weight: 0.3
 
   infrastructure:
+    # Inter-layer/upstream factorization (layered factor graph) + dual telemetry evidence.
+    # ENABLED for the fixed3 enhanced run (reactivates upstream factorization in the executed engine).
+    interlayer_factorization: true
+    self_report_telemetry: true
     degradation_start_step: 999  # DISABLED for failure pattern testing (set to 999 to disable)
     degradation_rate: 0.05
     exponential_decay_factor: 20

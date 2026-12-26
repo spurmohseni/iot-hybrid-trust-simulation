@@ -599,6 +599,9 @@ joint_trust_scenario:
     throughput_weight: 0.3
 
   infrastructure:
+    # Inter-layer/upstream factorization + dual telemetry evidence (default off).
+    interlayer_factorization: false
+    self_report_telemetry: false
     degradation_start_step: 999  # DISABLED for failure pattern testing (set to 999 to disable)
     degradation_rate: 0.05
     exponential_decay_factor: 20

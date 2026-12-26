@@ -583,6 +583,7 @@ class JointTrustSimulation:
                     service_id="default_service",
                     seed=self.seed,
                     wan_required=self.enable_infrastructure_failures and self.num_wan_nodes > 0,
+                    config=self.config,
                 )
                 # T1.1 + doc 11 §4: device records carry the QoS requirement
                 # used for path-scoped end-to-end quality.
@@ -1891,6 +1892,32 @@ class JointTrustSimulation:
             # Compute failure exposure per device
             failure_exposure = self._compute_device_failure_exposure()
             
+            # Final component marginals + per-component telemetry(self-report) vs
+            # calculated-QoS snapshot, for the side-by-side evidence diagram.
+            component_marginals = {}
+            try:
+                component_marginals = dict(self.vertical_assessor.component_marginals or {})
+            except Exception:
+                component_marginals = {}
+            component_telemetry_qos = {}
+            try:
+                infra = self.infrastructure_data or {}
+                for layer, key in (("MEC", "mec_servers"), ("Cloud_Runtime", "cloud_servers"),
+                                  ("Radio", "radio_nodes"), ("WAN", "wan_nodes")):
+                    for comp in infra.get(key, []) or []:
+                        cid = comp.get("entity_id") or comp.get("id")
+                        if not cid:
+                            continue
+                        component_telemetry_qos[cid] = {
+                            "layer": layer,
+                            "trust_level_self_report": comp.get("trust_level"),
+                            "qos_indicators": {k: float(v) for k, v in comp.items()
+                                               if k not in ("entity_id", "id", "entity_type", "trust_level")
+                                               and isinstance(v, (int, float))},
+                        }
+            except Exception:
+                component_telemetry_qos = {}
+
             analysis_data = {
                 'scenario': self.scenario_name,
                 'version': getattr(self, 'version_tag', 'unknown'),
@@ -1898,6 +1925,8 @@ class JointTrustSimulation:
                 'device_paths': paths_data,
                 'failure_exposure': failure_exposure,
                 'failure_events': self.failure_events,
+                'component_marginals': component_marginals,
+                'component_telemetry_qos': component_telemetry_qos,
                 'timestamp': datetime.now().isoformat()
             }
             

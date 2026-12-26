@@ -217,11 +217,57 @@ def build_service_dependencies(
     return deps
 
 
+def build_interlayer_dependencies(
+    bindings: List[DeviceServiceBinding],
+    service_id: str = "default_service",
+) -> List[ServiceDependency]:
+    """Build inter-layer (component -> component) dependency edges.
+
+    These make the factor graph a layered DAG (radio -> mec -> wan -> cloud)
+    rather than a star, so that a component's trust can be conditioned on the
+    infrastructure above/below it (e.g. an MEC conditioned on its WAN/cloud
+    support), using the telemetry/measurements those upstream nodes provide.
+
+    Edges are derived from each device's ordered path (radio, mec, wan?, cloud?),
+    linked so that the **upstream** (cloud-ward) node supports the **downstream**
+    (device-ward) node: cloud->wan, wan->mec, mec->radio. This is a *functional
+    layer* dependency (supporting resource -> dependent resource), consistent
+    with the rest of the model — NOT a trustor/trustee or packet-direction
+    relation. It lets the factor graph condition a component (e.g. MEC) on the
+    infrastructure above it (WAN/cloud), i.e. inter-layer/upstream factorization.
+    """
+    deps: List[ServiceDependency] = []
+    seen_edges = set()
+    for b in bindings:
+        path = b.path()  # device-ward -> cloud-ward: [radio, mec, wan?, cloud?]
+        # upstream -> downstream: reversed path consecutive pairs
+        up = list(reversed(path))  # [cloud?, wan?, mec, radio]
+        for u, v in zip(up, up[1:]):
+            if u == v:
+                continue
+            key = (u, v)
+            if key in seen_edges:
+                continue
+            seen_edges.add(key)
+            deps.append(
+                ServiceDependency(
+                    service_id=service_id,
+                    dependent_entity_id=v,      # v (downstream) depends on u (upstream)
+                    supporting_resource_id=u,  # u (upstream) supports v
+                    dependency_type="interlayer",
+                    required=True,
+                    weight=1.0,
+                )
+            )
+    return deps
+
+
 def build_evidence_records(
     infrastructure: Dict[str, List[Dict[str, Any]]],
     timestamp: int,
     service_id: str = "default_service",
     path_scope: Optional[Dict[str, set]] = None,
+    include_telemetry: bool = False,
 ) -> List[EvidenceRecord]:
     """Convert infrastructure component QoS into normalized EvidenceRecords.
 
@@ -240,6 +286,11 @@ def build_evidence_records(
     component. That is what makes a component's evidence attributable to the
     service transactions that depend on it (see doc 11 §4, PathEvidenceRecord).
 
+    When ``include_telemetry`` is True, each component's self-reported
+    ``trust_level`` is additionally emitted as a ``{layer}_self_report`` record,
+    so the factor graph uses the node's own telemetry **beside** the calculated
+    QoS indicators (dual evidence).
+
     Args:
         infrastructure: component lists per layer.
         timestamp: simulation time step.
@@ -247,6 +298,8 @@ def build_evidence_records(
         path_scope: optional component -> dependent device ids. When given,
             path-scoped duplicate records are emitted with
             ``provenance="path:device:..."``.
+        include_telemetry: also emit each component's self-reported
+            ``trust_level`` as a ``{layer}_self_report`` record.
     """
     records: List[EvidenceRecord] = []
     path_scope = path_scope or {}
@@ -271,6 +324,24 @@ def build_evidence_records(
                         ),
                     )
                 )
+        if include_telemetry and "trust_level" in comp:
+            # Self-reported telemetry (the node's own trust_level), kept BESIDE
+            # the calculated QoS indicators above (dual evidence).
+            records.append(
+                EvidenceRecord(
+                    timestamp=timestamp,
+                    component_id=cid,
+                    service_id=service_id,
+                    metric_name="trust_level",
+                    metric_value=float(comp["trust_level"]),
+                    metric_unit="ratio",
+                    source_id=f"{layer}_self_report",
+                    provenance=(
+                        f"path:{cid}:" + ",".join(sorted(dependents))
+                        if dependents else f"{layer}_self_report"
+                    ),
+                )
+            )
 
     for mec in infrastructure.get("mec_servers", []):
         emit(
@@ -360,11 +431,21 @@ class SharedVerticalAssessor:
         seed: int = 0,
         wan_required: bool = False,
         state_domain: Tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0),
+        config=None,
     ):
         self.service_id = service_id
         self.seed = seed
         self.wan_required = wan_required
         self.state_domain = state_domain
+        self.config = config
+        # Inter-layer/upstream factorization + dual (telemetry + QoS) evidence,
+        # both config-gated (default OFF = current star/own-QoS-only behavior).
+        self.enable_interlayer_factorization = self._flag(
+            "interlayer_factorization", default=False
+        )
+        self.use_self_report_telemetry = self._flag(
+            "self_report_telemetry", default=False
+        )
         self.engine: Optional[ServiceScopedFactorGraph] = None
         self.bindings: List[DeviceServiceBinding] = []
         self.dependencies: List[ServiceDependency] = []
@@ -374,6 +455,26 @@ class SharedVerticalAssessor:
         self.last_timestamp: int = 0
         # F4b shared-cause attribution (diagnostic, P4).
         self.last_attribution = None
+
+    def _flag(self, key: str, default: bool = False) -> bool:
+        """Read a boolean sub-flag under joint_trust_scenario.infrastructure.
+
+        Looks in joint_trust_scenario.infrastructure.<key> and, as a fallback,
+        vertical_trust.<key> on the loaded config. Absent -> default.
+        """
+        if self.config is None:
+            return default
+        jt = getattr(self.config, "joint_trust_scenario_config", None) or {}
+        infra = jt.get("infrastructure", {}) if isinstance(jt, dict) else {}
+        if isinstance(infra, dict) and key in infra:
+            return bool(infra[key])
+        try:
+            vt = self.config.get_vertical_trust_config()
+        except Exception:
+            vt = None
+        if isinstance(vt, dict) and key in vt:
+            return bool(vt[key])
+        return default
 
     def setup(
         self,
@@ -417,6 +518,17 @@ class SharedVerticalAssessor:
         self.dependencies = build_service_dependencies(
             self.bindings, service_id=self.service_id, wan_required=self.wan_required
         )
+        if self.enable_interlayer_factorization:
+            # Extend the star into a layered DAG (radio->mec->wan->cloud) so the
+            # factor graph factorizes inter-layer/upstream factors (a component
+            # conditioned on the infrastructure above it).
+            self.dependencies = self.dependencies + build_interlayer_dependencies(
+                self.bindings, service_id=self.service_id
+            )
+            logger.info(
+                "SharedVerticalAssessor: inter-layer factorization ON "
+                "(%d interlayer edges added)", len(build_interlayer_dependencies(self.bindings, service_id=self.service_id)),
+            )
 
         # Path-scoped evidence (doc 11 §4 / file 14 §3 option C).
         #
@@ -436,12 +548,16 @@ class SharedVerticalAssessor:
             logger.debug("Path scope unavailable: %s", exc)
             self.last_path_scope = {}
 
-        evidence = build_evidence_records(infrastructure, timestamp, service_id=self.service_id)
+        evidence = build_evidence_records(
+            infrastructure, timestamp, service_id=self.service_id,
+            include_telemetry=self.use_self_report_telemetry,
+        )
         if self.last_path_scope:
             evidence.extend(build_evidence_records(
                 infrastructure, timestamp,
                 service_id=self.service_id,
                 path_scope=self.last_path_scope,
+                include_telemetry=self.use_self_report_telemetry,
             ))
 
         # Path-composed service quality -> phi_s evidence.
@@ -553,12 +669,16 @@ class SharedVerticalAssessor:
         if self.engine is None:
             raise RuntimeError("Assessor not set up; call setup() first.")
         self.last_timestamp = timestamp
-        evidence = build_evidence_records(infrastructure, timestamp, service_id=self.service_id)
+        evidence = build_evidence_records(
+            infrastructure, timestamp, service_id=self.service_id,
+            include_telemetry=self.use_self_report_telemetry,
+        )
         if getattr(self, "last_path_scope", None):
             evidence.extend(build_evidence_records(
                 infrastructure, timestamp,
                 service_id=self.service_id,
                 path_scope=self.last_path_scope,
+                include_telemetry=self.use_self_report_telemetry,
             ))
         self.engine.ingest_evidence(evidence)
 

@@ -338,6 +338,88 @@ class AdversarialPlotter:
             raise
 
     @staticmethod
+    def plot_telemetry_vs_qos_side_by_side(analysis_data: Dict[str, Any], output_path: str):
+        """Side-by-side diagram: node self-reported telemetry vs calculated QoS
+        indicators vs factor-graph component marginal, per component/layer.
+
+        Reads a per-seed analysis payload that contains ``component_marginals``
+        (FG posteriors) and ``component_telemetry_qos`` (each component's
+        ``trust_level`` self-report plus its calculated QoS indicators). For each
+        component we show: (1) self-reported telemetry trust_level, (2) the
+        calculated QoS-indicator health (normalized with the same scale-aware
+        rules as the engine), and (3) the FG component marginal. This keeps the
+        telemetry evidence and the calculated performance evidence visible
+        beside each other, alongside infrastructure_failure_analysis.png.
+        """
+        import numpy as _np
+        import matplotlib.pyplot as _plt
+
+        marginals = analysis_data.get("component_marginals") or {}
+        tele = analysis_data.get("component_telemetry_qos") or {}
+        if not tele:
+            logger.warning("No component_telemetry_qos in analysis data; nothing to plot")
+            return
+
+        def _health(metric_name: str, value: float) -> float:
+            """Scale-aware health normalization (higher=better), mirroring the engine."""
+            n = metric_name.lower()
+            if any(k in n for k in ("availability", "success_rate", "reliability", "trust_level")):
+                return float(_np.clip(value, 0.0, 1.0))
+            if any(k in n for k in ("latency", "processing_latency", "proc_latency")):
+                return float(_np.exp(-value / 100.0))
+            if "packet_loss" in n or n == "loss":
+                return float(max(0.0, 1.0 - value * 2.0))
+            if "cpu_utilization" in n or n == "cpu":
+                return float(max(0.0, 1.0 - value))
+            if "bandwidth" in n:
+                return float(_np.clip(value / 100.0, 0.0, 1.0))
+            if "signal" in n:
+                return float(_np.clip((value + 100.0) / 30.0, 0.0, 1.0))
+            return 0.5
+
+        # Aggregate QoS health per component across its indicator fields.
+        rows = []
+        for cid, info in tele.items():
+            qos = info.get("qos_indicators") or {}
+            qos_health = float(_np.mean([_health(k, v) for k, v in qos.items()])) if qos else float("nan")
+            rows.append({
+                "component": cid,
+                "layer": info.get("layer", "?"),
+                "telemetry": info.get("trust_level_self_report"),
+                "qos_health": qos_health,
+                "fg_marginal": marginals.get(cid, float("nan")),
+            })
+
+        # Order by layer then component id.
+        layer_order = {"Radio": 0, "MEC": 1, "WAN": 2, "Cloud_Runtime": 3, "Cloud": 3}
+        rows.sort(key=lambda r: (layer_order.get(r["layer"], 9), r["component"]))
+
+        labels = [f"{r['component']}\n({r['layer']})" for r in rows]
+        x = _np.arange(len(rows))
+        w = 0.27
+
+        fig, ax = _plt.subplots(figsize=(max(10, 1.1 * len(rows)), 6))
+        ax.bar(x - w, [r["telemetry"] if r["telemetry"] is not None else 0 for r in rows], w,
+               label="Self-reported telemetry (trust_level)", color="#1f77b4")
+        ax.bar(x, [r["qos_health"] for r in rows], w,
+               label="Calculated QoS-indicator health", color="#ff7f0e")
+        ax.bar(x + w, [r["fg_marginal"] for r in rows], w,
+               label="Factor-graph component marginal", color="#2ca02c")
+
+        ax.set_ylabel("Trust / health [0,1]")
+        ax.set_title("Infrastructure evidence: telemetry self-report vs calculated QoS vs FG marginal\n"
+                    "(side-by-side; companion to infrastructure_failure_analysis.png)")
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=60, ha="right", fontsize=8)
+        ax.set_ylim(0, 1.05)
+        ax.grid(True, alpha=0.3, axis="y")
+        ax.legend(loc="upper right", fontsize=9)
+        _plt.tight_layout()
+        _plt.savefig(output_path, dpi=300, bbox_inches="tight")
+        _plt.close()
+        logger.info("Telemetry-vs-QoS side-by-side figure saved to %s", output_path)
+
+    @staticmethod
     def plot_attack_impact_distribution(simulation, output_dir):
         """Plot the distribution of attack impacts"""
         fig, ((ax1, ax2), (ax3, ax4)) = plt.subplots(2, 2, figsize=(16, 12))
