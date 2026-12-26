@@ -375,6 +375,13 @@ class SimulationConfig:
         
         # Sophisticated Attack Parameters (Tier 2 - Research)
         self.sophisticated_attack_config = self.get_sophisticated_attack_config()
+        # Scenario/flag gate for the continuous per-step infrastructure "sophisticated
+        # attacks" (S4 adversary-detection apparatus). Default OFF; enabled only for
+        # configs that opt in (manuscript4/manuscript5); when on, run within the
+        # configured attack_period window. Mirrors runtime config.py.
+        self.enable_sophisticated_attacks = bool(
+            self.sophisticated_attack_config.get("enabled", False)
+        )
         
         # Trust Initialization Parameters (Tier 2 - Research)
         self.trust_initialization_config = self.get_trust_initialization_config()

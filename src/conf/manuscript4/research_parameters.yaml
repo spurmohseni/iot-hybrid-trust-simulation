@@ -124,6 +124,9 @@ attack_period:
 ################################################################################
 
 sophisticated_attack:
+  # Scenario/flag gate for continuous per-step infrastructure attacks (S4 adversary-
+  # detection apparatus). ENABLED for Manuscript 4 (adversarial context), windowed.
+  enabled: true
   # These are Tier 2 knobs; Tier 1 attack_intensity still modulates the base.
   base_attack_intensity: 0.015     # Minimum 0.015 for S3/S4 realism
   attack_probability: 0.04         # 4% per timestep (increased for better separability)

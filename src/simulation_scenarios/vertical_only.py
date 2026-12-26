@@ -424,8 +424,15 @@ class VerticalOnlySimulation:
                 if t == sched['step']:
                     self._apply_failure_once(layer=sched['layer'], idx=sched['index'], time_step=t)
             
-            # Apply sophisticated infrastructure attacks
-            self.apply_sophisticated_infrastructure_attacks(t)
+            # Scenario/flag gate: continuous per-step "sophisticated infrastructure attacks"
+            # are adversary-detection (S4) apparatus and are OFF by default (Manuscript #3
+            # S1-S3 is non-adversarial). They run only when enabled in the config AND only
+            # within the configured attack_period window; otherwise the step has only the
+            # discrete scheduled failures above.
+            if getattr(self.config, "enable_sophisticated_attacks", False):
+                attack_start, attack_end = self.config.get_attack_period()
+                if attack_start <= t < attack_end:
+                    self.apply_sophisticated_infrastructure_attacks(t)
             
             # Set up / refresh the shared service-scoped vertical assessor.
             # Failures are applied to self.infrastructure_data before refresh, so the
