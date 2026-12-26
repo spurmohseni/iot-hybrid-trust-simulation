@@ -3,11 +3,12 @@
     "final_avg_trust": 0.8139872951254309
   },
   "S2": {
-    "final_avg_device_trust": 0.47962105496288665
+    "final_avg_device_trust": 0.4860311792473921
   },
   "S3": {
-    "final_avg_horizontal": 0.8140388080427321,
-    "final_avg_vertical": 0.6340377041590542,
-    "final_avg_joint": 0.7551029638235107
-  }
+    "final_avg_horizontal": 0.8139872951254309,
+    "final_avg_vertical": 0.6687699044553241,
+    "final_avg_joint": 0.766255575328644
+  },
+  "_corrected_version": "05.10.05_fixed"
 }

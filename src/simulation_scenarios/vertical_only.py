@@ -460,27 +460,40 @@ class VerticalOnlySimulation:
             radio_trust = layer_trust('radio', self.infrastructure_data['radio_nodes'])
             wan_trust = layer_trust('wan', self.infrastructure_data.get('wan_nodes', []))
             
-            # --- Per-device trust: path-aware aggregation of serving component trusts ---
+# --- Per-device trust: path-aware aggregation of serving component trusts ---
             device_trust = np.zeros(self.num_devices)
             device_paths = self.infrastructure_data.get('device_paths', {})
             r_paths = device_paths.get('radio', np.zeros(self.num_devices, dtype=int))
             m_paths = device_paths.get('mec', np.zeros(self.num_devices, dtype=int))
-            c_paths = device_paths.get('cloud', np.zeros(self.num_devices, dtype=int))
-            w_paths = device_paths.get('wan', np.zeros(self.num_devices, dtype=int))
+            # Optional WAN/Cloud use -1 as the explicit ABSENCE sentinel (generator);
+            # 0 is a valid component index. Exclude absent layers from the geometric
+            # mean (do not clamp -1 to 0).
+            c_paths = device_paths.get('cloud', np.full(self.num_devices, -1, dtype=int))
+            w_paths = device_paths.get('wan', np.full(self.num_devices, -1, dtype=int))
+            uses_wan = device_paths.get('uses_wan')
+            uses_cloud = device_paths.get('uses_cloud')
+            if uses_wan is None:
+                uses_wan = (w_paths >= 0)
+            if uses_cloud is None:
+                uses_cloud = (c_paths >= 0)
             
             for di in range(self.num_devices):
-                # Clamp indices to valid ranges.
+                # Clamp mandatory radio/mec indices to valid ranges.
                 r_idx = min(max(int(r_paths[di]), 0), len(radio_trust) - 1) if len(radio_trust) > 0 else 0
                 m_idx = min(max(int(m_paths[di]), 0), len(mec_trust) - 1) if len(mec_trust) > 0 else 0
-                c_idx = min(max(int(c_paths[di]), 0), len(cloud_trust) - 1) if len(cloud_trust) > 0 else 0
-                w_idx = min(max(int(w_paths[di]), 0), len(wan_trust) - 1) if len(wan_trust) > 0 else 0
+                # Optional cloud/wan: include only if actually assigned.
+                c_used = (c_paths[di] >= 0) and bool(uses_cloud[di]) if len(cloud_trust) > 0 else False
+                w_used = (w_paths[di] >= 0) and bool(uses_wan[di]) if len(wan_trust) > 0 else False
+                c_idx = min(max(int(c_paths[di]), 0), len(cloud_trust) - 1) if c_used else 0
+                w_idx = min(max(int(w_paths[di]), 0), len(wan_trust) - 1) if w_used else 0
                 
-                # Path-aware aggregation: weighted geometric mean of component trusts.
-                # Weaker (failed) components pull the path trust down.
+                # Path-aware aggregation: weighted geometric mean of serving components.
+                # Weaker (failed) components pull the path trust down. Absent optional
+                # layers are excluded (not treated as component 0).
                 r_t = radio_trust[r_idx] if len(radio_trust) > 0 else 0.5
                 m_t = mec_trust[m_idx] if len(mec_trust) > 0 else 0.5
-                c_t = cloud_trust[c_idx] if len(cloud_trust) > 0 else 0.5
-                w_t = wan_trust[w_idx] if len(wan_trust) > 0 else 0.5
+                c_t = cloud_trust[c_idx] if (c_used and len(cloud_trust) > 0) else None
+                w_t = wan_trust[w_idx] if (w_used and len(wan_trust) > 0) else None
                 
                 # Weighted geometric mean (serving components all matter; weakest link effect).
                 #
@@ -490,10 +503,14 @@ class VerticalOnlySimulation:
                 # measurably weakens path-awareness (measured: drop between a
                 # device on a failed MEC vs a healthy MEC falls from -0.195 to
                 # -0.146 at w=0.25 and -0.097 at w=0.50). The service
-        # posterior is reported through F4/S5/S6 instead, where a global
-        # view is the correct question.
-                path_vals = np.array([r_t, m_t, c_t, w_t], dtype=float)
-                path_vals = path_vals[path_vals > 0]  # avoid log(0)
+                # posterior is reported through F4/S5/S6 instead, where a global
+                # view is the correct question.
+                path_vals = [r_t, m_t]
+                if c_t is not None:
+                    path_vals.append(c_t)
+                if w_t is not None:
+                    path_vals.append(w_t)
+                path_vals = np.array([v for v in path_vals if v is not None and v > 0], dtype=float)
                 if len(path_vals) > 0:
                     device_trust[di] = float(np.exp(np.mean(np.log(np.clip(path_vals, 1e-3, 1.0)))))
                 else:

@@ -72,6 +72,7 @@ def build_deterministic_bindings(
     wan_required: bool = False,
     seed: int = 0,
     requirements: Optional[Dict[str, Dict[str, float]]] = None,
+    device_paths: Optional[Dict[str, Any]] = None,
 ) -> List[DeviceServiceBinding]:
     """Bind each device to a deterministic infrastructure path.
 
@@ -79,18 +80,56 @@ def build_deterministic_bindings(
         requirements: optional ``device_id -> qos_requirement``. When supplied,
             each binding carries the requester's requirement vector so the
             path-aggregation engine can score end-to-end quality against it.
+        device_paths: optional canonical per-device path arrays from the data
+            generator (keys radio/mec/wan/cloud, and optional uses_wan/uses_cloud
+            boolean flags). Optional WAN/Cloud use -1 as the ABSENCE sentinel (and
+            0 is a valid component index); bindings set wan_id/cloud_runtime_id to
+            None when absent. When supplied, these generator paths are the single
+            canonical source (instead of the region-based fallback below).
     """
-    """Create deterministic, topology-derived many-to-many device/resource bindings.
+    # Canonical path from the generator, if provided: single source of truth.
+    if device_paths is not None:
+        def _idx(layer: str) -> List[int]:
+            arr = device_paths.get(layer)
+            if arr is None:
+                return []
+            return [int(x) for x in np.asarray(arr).ravel()]
 
-    Replaces the previous random all-layer assignment (every device assigned to
-    every infrastructure node) with a sparse, reproducible mapping at full
-    population scale.  Devices are grouped into access regions; each region is
-    served by a subset of radio/MEC resources.  WAN is assigned only when the
-    service requires it.
+        r_idx = _idx("radio")
+        m_idx = _idx("mec")
+        c_idx = _idx("cloud")
+        w_idx = _idx("wan")
+        uses_wan = device_paths.get("uses_wan")
+        uses_cloud = device_paths.get("uses_cloud")
+        if uses_wan is None:
+            uses_wan = [x >= 0 for x in w_idx] if w_idx else []
+        if uses_cloud is None:
+            uses_cloud = [x >= 0 for x in c_idx] if c_idx else []
 
-    All devices and all infrastructure nodes are retained (no node reduction);
-    only the mapping changes.
-    """
+        def _entity(layer: str, idx: int, nodes: List[Dict[str, Any]]) -> Optional[str]:
+            if idx is None or idx < 0 or idx >= len(nodes):
+                return None
+            return nodes[idx].get("entity_id")
+
+        bindings: List[DeviceServiceBinding] = []
+        for di, device_id in enumerate(device_ids):
+            radio_id = _entity("radio", r_idx[di], radio_nodes) if di < len(r_idx) else None
+            mec_id = _entity("mec", m_idx[di], mec_servers) if di < len(m_idx) else None
+            wan_id = _entity("wan", w_idx[di], wan_nodes) if (di < len(w_idx) and uses_wan[di]) else None
+            cloud_id = _entity("cloud", c_idx[di], cloud_servers) if (di < len(c_idx) and uses_cloud[di]) else None
+            bindings.append(
+                DeviceServiceBinding(
+                    device_id=device_id,
+                    service_id="default_service",
+                    radio_id=radio_id,
+                    mec_id=mec_id,
+                    wan_id=wan_id,
+                    cloud_runtime_id=cloud_id,
+                    qos_requirement=(requirements or {}).get(device_id),
+                )
+            )
+        return bindings
+
     rng = np.random.default_rng(seed)
     n_radio = max(1, len(radio_nodes))
     n_mec = max(1, len(mec_servers))
@@ -357,8 +396,12 @@ class SharedVerticalAssessor:
 
         # Resolve each device's service requirement from its record, so the
         # path-aggregation engine can score end-to-end quality against what the
-        # requester actually needed (service template QoS profile).
+        # requester actually needed (service template QoS profile). Use the
+        # resolved requirements as the source of truth; fall back to the caller's
+        # device_requirements only if resolution yielded none (e.g., no records).
         requirements = self._resolve_requirements(device_ids)
+        if not requirements and device_requirements:
+            requirements = dict(device_requirements)
         if requirements:
             logger.info(
                 "SharedVerticalAssessor: %d/%d devices carry a QoS requirement",
@@ -368,7 +411,8 @@ class SharedVerticalAssessor:
         self.bindings = build_deterministic_bindings(
             device_ids, radio_nodes, mec_servers, wan_nodes, cloud_servers,
             wan_required=self.wan_required, seed=self.seed,
-            requirements=device_requirements,
+            requirements=requirements,
+            device_paths=infrastructure.get("device_paths"),
         )
         self.dependencies = build_service_dependencies(
             self.bindings, service_id=self.service_id, wan_required=self.wan_required

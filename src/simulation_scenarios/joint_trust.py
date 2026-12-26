@@ -628,12 +628,22 @@ class JointTrustSimulation:
                 self.vertical_assessor.refresh_evidence(self.infrastructure_data, t)
 
                 # --- Per-device trust: path-aware aggregation of serving component trusts ---
+                # Optional WAN/Cloud use -1 as the explicit ABSENCE sentinel (see
+                # generator generate_device_path_mapping). 0 is a valid component
+                # index, so -1 (and/or uses_* flags) must be excluded, not clamped
+                # to 0 — otherwise absent resources are misread as component 0.
                 comp_marginals = self.vertical_assessor.component_marginals
                 device_paths = self.infrastructure_data.get('device_paths', {})
                 r_paths = device_paths.get('radio', np.zeros(self.num_devices, dtype=int))
                 m_paths = device_paths.get('mec', np.zeros(self.num_devices, dtype=int))
-                c_paths = device_paths.get('cloud', np.zeros(self.num_devices, dtype=int))
-                w_paths = device_paths.get('wan', np.zeros(self.num_devices, dtype=int))
+                c_paths = device_paths.get('cloud', np.full(self.num_devices, -1, dtype=int))
+                w_paths = device_paths.get('wan', np.full(self.num_devices, -1, dtype=int))
+                uses_wan = device_paths.get('uses_wan')
+                uses_cloud = device_paths.get('uses_cloud')
+                if uses_wan is None:
+                    uses_wan = (w_paths >= 0)
+                if uses_cloud is None:
+                    uses_cloud = (c_paths >= 0)
 
                 def layer_trust(layer_key, entities):
                     comp_marginals = self.vertical_assessor.component_marginals
@@ -656,18 +666,26 @@ class JointTrustSimulation:
 
                 current_vertical_trust = np.zeros(self.num_devices)
                 for di in range(self.num_devices):
+                    # radio/mec are mandatory (always a valid index)
                     r_idx = min(max(int(r_paths[di]), 0), len(radio_trust) - 1) if len(radio_trust) > 0 else 0
                     m_idx = min(max(int(m_paths[di]), 0), len(mec_trust) - 1) if len(mec_trust) > 0 else 0
-                    c_idx = min(max(int(c_paths[di]), 0), len(cloud_trust) - 1) if len(cloud_trust) > 0 else 0
-                    w_idx = min(max(int(w_paths[di]), 0), len(wan_trust) - 1) if len(wan_trust) > 0 else 0
+                    # optional cloud/wan: include ONLY if actually assigned (>=0 and flag true)
+                    c_used = (c_paths[di] >= 0) and bool(uses_cloud[di]) if len(cloud_trust) > 0 else False
+                    w_used = (w_paths[di] >= 0) and bool(uses_wan[di]) if len(wan_trust) > 0 else False
+                    c_idx = min(max(int(c_paths[di]), 0), len(cloud_trust) - 1) if c_used else 0
+                    w_idx = min(max(int(w_paths[di]), 0), len(wan_trust) - 1) if w_used else 0
 
                     r_t = radio_trust[r_idx] if len(radio_trust) > 0 else 0.5
                     m_t = mec_trust[m_idx] if len(mec_trust) > 0 else 0.5
-                    c_t = cloud_trust[c_idx] if len(cloud_trust) > 0 else 0.5
-                    w_t = wan_trust[w_idx] if len(wan_trust) > 0 else 0.5
+                    c_t = cloud_trust[c_idx] if (c_used and len(cloud_trust) > 0) else None
+                    w_t = wan_trust[w_idx] if (w_used and len(wan_trust) > 0) else None
 
-                    path_vals = np.array([r_t, m_t, c_t, w_t], dtype=float)
-                    path_vals = path_vals[path_vals > 0]
+                    path_vals = [r_t, m_t]
+                    if c_t is not None:
+                        path_vals.append(c_t)
+                    if w_t is not None:
+                        path_vals.append(w_t)
+                    path_vals = np.array([v for v in path_vals if v is not None and v > 0], dtype=float)
                     if len(path_vals) > 0:
                         current_vertical_trust[di] = float(np.exp(np.mean(np.log(np.clip(path_vals, 1e-3, 1.0)))))
                     else:

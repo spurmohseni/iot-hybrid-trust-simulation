@@ -1,0 +1,13 @@
+{
+  "S1": {
+    "final_overall_avg_trust": 0.8139872951254309
+  },
+  "S2": {
+    "final_avg_device_trust": 0.4860311792473921
+  },
+  "S3": {
+    "final_avg_horizontal": 0.8139872951254309,
+    "final_avg_vertical": 0.6687699044553241,
+    "final_avg_joint": 0.766255575328644
+  }
+}
