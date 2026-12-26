@@ -1,14 +1,14 @@
 {
   "S1": {
-    "final_avg_trust": 0.8139872951254309
+    "final_avg_trust": 0.8329025607966273
   },
   "S2": {
-    "final_avg_device_trust": 0.4860311792473921
+    "final_avg_device_trust": 0.48603117924739225
   },
   "S3": {
-    "final_avg_horizontal": 0.8139872951254309,
-    "final_avg_vertical": 0.6687699044553241,
-    "final_avg_joint": 0.766255575328644
+    "final_avg_horizontal": 0.849246371993197,
+    "final_avg_vertical": 0.668203738700127,
+    "final_avg_joint": 0.7941993829154286
   },
-  "_corrected_version": "05.10.05_fixed"
+  "_corrected_version": "05.10.05_fixed2"
 }
