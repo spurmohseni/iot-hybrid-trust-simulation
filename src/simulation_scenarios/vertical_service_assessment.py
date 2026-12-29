@@ -443,8 +443,18 @@ class SharedVerticalAssessor:
         self.enable_interlayer_factorization = self._flag(
             "interlayer_factorization", default=False
         )
-        self.use_self_report_telemetry = self._flag(
-            "self_report_telemetry", default=False
+        self._layered_component_marginals = {}
+        # Self-reported telemetry (trust_level): configurable. Default
+        # "report_only" = the self-reported KPI is emitted/reported as evidence
+        # (for analysis/reporting) but NOT used in the factor-graph computation
+        # (it is excluded from the engine evidence and would be neutralized to 0.5
+        # anyway). "include" = use it in the computation (legacy behavior).
+        self.self_report_telemetry_mode = self._flag_str(
+            "self_report_telemetry_mode", default="report_only"
+        )
+        # Back-compat bool: True only when the mode includes it in computation.
+        self.use_self_report_telemetry = (
+            self.self_report_telemetry_mode == "include"
         )
         self.engine: Optional[ServiceScopedFactorGraph] = None
         self.bindings: List[DeviceServiceBinding] = []
@@ -475,6 +485,36 @@ class SharedVerticalAssessor:
         if isinstance(vt, dict) and key in vt:
             return bool(vt[key])
         return default
+
+    def _flag_str(self, key: str, default: str = "report_only") -> str:
+        """Read a string sub-flag under joint_trust_scenario.infrastructure."""
+        if self.config is None:
+            return default
+        jt = getattr(self.config, "joint_trust_scenario_config", None) or {}
+        infra = jt.get("infrastructure", {}) if isinstance(jt, dict) else {}
+        if isinstance(infra, dict) and key in infra:
+            return str(infra[key])
+        try:
+            vt = self.config.get_vertical_trust_config()
+        except Exception:
+            vt = None
+        if isinstance(vt, dict) and key in vt:
+            return str(vt[key])
+        return default
+
+    @staticmethod
+    def _is_self_report_record(rec: "EvidenceRecord") -> bool:
+        """True if the record is a node's self-reported trust (telemetry)."""
+        return rec.metric_name == "trust_level" or (
+            rec.source_id or ""
+        ).endswith("_self_report")
+
+    def _engine_evidence(self, evidence: List["EvidenceRecord"]) -> List["EvidenceRecord"]:
+        """Filter self-reported telemetry out of the engine evidence unless the mode
+        is 'include' (default 'report_only' reports it but does not compute with it)."""
+        if self.self_report_telemetry_mode == "include":
+            return evidence
+        return [r for r in evidence if not self._is_self_report_record(r)]
 
     def setup(
         self,
@@ -550,14 +590,14 @@ class SharedVerticalAssessor:
 
         evidence = build_evidence_records(
             infrastructure, timestamp, service_id=self.service_id,
-            include_telemetry=self.use_self_report_telemetry,
+            include_telemetry=True,
         )
         if self.last_path_scope:
             evidence.extend(build_evidence_records(
                 infrastructure, timestamp,
                 service_id=self.service_id,
                 path_scope=self.last_path_scope,
-                include_telemetry=self.use_self_report_telemetry,
+                include_telemetry=True,
             ))
 
         # Path-composed service quality -> phi_s evidence.
@@ -569,12 +609,37 @@ class SharedVerticalAssessor:
                 path_quality, len(path_quality_meta := self.last_path_quality_detail),
             )
 
+        # Inter-layer factorization adds upstream edges for the factorized analysis,
+        # but those marginals are compressed by the layered mean-field BP and do
+        # NOT reflect per-component failures. Trust/per-layer values therefore use
+        # the star (failure-aware) marginals; layered marginals are kept separately
+        # for diagnostics and never feed the reported trust.
+        star_dependencies = build_service_dependencies(
+            self.bindings, service_id=self.service_id, wan_required=self.wan_required
+        )
         self.engine = ServiceScopedFactorGraph(
             service_id=self.service_id,
-            dependencies=self.dependencies,
-            evidence=evidence,
+            dependencies=star_dependencies,
+            evidence=self._engine_evidence(evidence),
             state_domain=self.state_domain,
         )
+        self._layered_component_marginals = {}
+        if self.enable_interlayer_factorization:
+            layered_engine = ServiceScopedFactorGraph(
+                service_id=self.service_id,
+                dependencies=self.dependencies,
+                evidence=self._engine_evidence(evidence),
+                state_domain=self.state_domain,
+            )
+            self._layered_component_marginals = dict(
+                layered_engine.assess().component_marginals
+            )
+            logger.info(
+                "SharedVerticalAssessor: inter-layer factorization ON "
+                "(%d interlayer edges); trust uses star marginals, layered "
+                "marginals retained for diagnostics only",
+                len(build_interlayer_dependencies(self.bindings, service_id=self.service_id)),
+            )
         if path_quality:
             self.engine.set_service_evidence({"path_quality": path_quality})
         self.last_assessment = self.engine.assess()
@@ -671,16 +736,18 @@ class SharedVerticalAssessor:
         self.last_timestamp = timestamp
         evidence = build_evidence_records(
             infrastructure, timestamp, service_id=self.service_id,
-            include_telemetry=self.use_self_report_telemetry,
+            include_telemetry=True,
         )
         if getattr(self, "last_path_scope", None):
             evidence.extend(build_evidence_records(
                 infrastructure, timestamp,
                 service_id=self.service_id,
                 path_scope=self.last_path_scope,
-                include_telemetry=self.use_self_report_telemetry,
+                include_telemetry=True,
             ))
-        self.engine.ingest_evidence(evidence)
+        # Self-reported telemetry is reported (in the evidence/analysis) but,
+        # by default ("report_only"), excluded from the engine computation.
+        self.engine.ingest_evidence(self._engine_evidence(evidence))
 
         # Re-derive path-composed service quality so phi_s tracks the new state.
         path_quality = self._compute_path_quality(infrastructure)

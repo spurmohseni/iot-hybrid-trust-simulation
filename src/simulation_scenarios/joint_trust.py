@@ -1929,6 +1929,25 @@ class JointTrustSimulation:
                 'component_telemetry_qos': component_telemetry_qos,
                 'timestamp': datetime.now().isoformat()
             }
+            # Per-device final quality (for path-factorization / interaction aggregation)
+            try:
+                dt = self.results.get('device_trust') or self.results.get('vertical_trust')
+                if dt is not None and len(dt) > 0:
+                    analysis_data['device_quality'] = [float(x) for x in np.asarray(dt)[-1]]
+            except Exception:
+                pass
+            # Path-factorization / interaction-aggregation attribution (per seed)
+            try:
+                from trust_computation.path_factorization import analyze_seed_factorization
+                qual = analysis_data.get('device_quality')
+                if qual is not None and len(qual) > 0:
+                    analysis_data['factorization'] = analyze_seed_factorization(
+                        paths_data, qual, threshold=0.85,
+                        component_telemetry_qos=component_telemetry_qos)
+                else:
+                    logger.debug("factorization skipped: no device_quality (joint)")
+            except Exception as exc:  # pragma: no cover
+                logger.warning("factorization analysis FAILED for S3 seed %s: %s", seed, exc)
             
             analysis_file = f"{version_output_dir}/analysis_seed-{seed}.json"
             with open(analysis_file, 'w', encoding='utf-8') as f:

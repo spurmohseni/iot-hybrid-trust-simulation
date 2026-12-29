@@ -970,7 +970,10 @@ class VerticalOnlySimulation:
             if np.any(~np.isnan(normal_sm)):
                 ax.plot(normal_sm, color='black', linestyle='--', linewidth=2, label=f'{ln} normal (state-conditional)')
             if device_avg is not None:
-                ax.plot(gaussian_filter1d(device_avg, sigma=sigma), color='gray', linestyle=':', linewidth=1.2, alpha=0.7, label='Device avg')
+                # Highlight the device average prominently (thicker, darker, distinct label)
+                ax.plot(gaussian_filter1d(device_avg, sigma=sigma), color='#d62728',
+                        linestyle='-', linewidth=3.0, alpha=0.95,
+                        label='Device avg (highlighted)', zorder=5)
             for step in sorted({ev['step'] for ev in self.failure_events}):
                 ax.axvline(step, color='gray', linestyle=':', alpha=0.4)
             ax.set_title(f'{ln}: Failed vs Normal (State-Conditional)')
@@ -1868,6 +1871,23 @@ class VerticalOnlySimulation:
                 'component_telemetry_qos': component_telemetry_qos,
                 'timestamp': datetime.now().isoformat()
             }
+            # Per-device final quality (for path-factorization / interaction aggregation)
+            try:
+                dt = self.results.get('device_trust')
+                if dt is not None and len(dt) > 0:
+                    analysis_data['device_quality'] = [float(x) for x in np.asarray(dt)[-1]]
+            except Exception:
+                pass
+            # Path-factorization / interaction-aggregation attribution (per seed)
+            try:
+                from trust_computation.path_factorization import analyze_seed_factorization
+                qual = analysis_data.get('device_quality')
+                if qual is not None and len(qual) > 0:
+                    analysis_data['factorization'] = analyze_seed_factorization(
+                        paths_data, qual, threshold=0.85,
+                        component_telemetry_qos=component_telemetry_qos)
+            except Exception as exc:  # pragma: no cover
+                logger.debug("factorization analysis skipped: %s", exc)
             
             analysis_file = f"{version_output_dir}/analysis_seed-{seed}.json"
             with open(analysis_file, 'w', encoding='utf-8') as f:
